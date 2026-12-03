@@ -923,9 +923,14 @@ If implementing alongside STAPI:
 
 ### 8.2 Reference Implementation
 
-A reference implementation using FastAPI (Python) is planned:
-- `scrap-operator-api` - Reference server
-- `scrap-client` - Python client library
+A runnable Rust reference is available in
+[`examples/operator-executor`](../examples/operator-executor/README.md). It
+implements the required core, satellite discovery, and token operation groups
+with OAuth client credentials, plus a separate executor and customer CLI.
+It reuses `scrap-core` and demonstrates a free, single-use compute capability.
+Its README documents supported constraints, operator workflow integration,
+transport, and payment limitations. A FastAPI server and Python client remain
+future alternatives.
 
 ### 8.3 OpenAPI Specification
 

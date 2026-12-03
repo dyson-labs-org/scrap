@@ -137,6 +137,12 @@ make all                    # Build all HTML outputs
 
 ## Rust Implementation
 
+For a runnable customer integration, start with the
+[Operator API and executor reference](examples/operator-executor/README.md).
+It includes discovery, OAuth client credentials, signed token issuance, a
+replaceable service handler, persistent task retries, and a client that verifies
+the returned execution proof. Both services can run on separate devices.
+
 Three crates provide a reference implementation:
 
 ### scrap-core

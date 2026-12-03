@@ -4,6 +4,7 @@ members = [
     "scrap-core",
     "scrap-ffi",
     "scrap-lightning",
+    "examples/operator-executor",
 ]
 
 [workspace.package]
