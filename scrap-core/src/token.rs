@@ -124,7 +124,8 @@ impl CapabilityTokenBuilder {
     }
 }
 
-/// Validate a capability token
+/// Inspect token structure with optional time, signature and parent checks.
+/// Use [`crate::verify_execution_grant`] before executing a command.
 pub struct TokenValidator<'a> {
     token: &'a CapabilityToken,
     current_time: Option<Timestamp>,
@@ -305,7 +306,8 @@ pub fn capability_matches(granted: &str, requested: &str) -> bool {
     granted_parts.len() <= requested_parts.len()
 }
 
-/// Parse a token from CBOR bytes and validate it
+/// Parse a token and check its signature and time. For a decision tied to a
+/// particular device and operation, use [`crate::verify_execution_grant`].
 pub fn parse_and_validate(
     bytes: &[u8],
     issuer_pubkey: &[u8],

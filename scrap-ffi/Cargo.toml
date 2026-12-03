@@ -13,6 +13,8 @@ scrap-core = { path = "../scrap-core" }
 
 [dev-dependencies]
 hex = "0.4"
+serde_json = "1"
+tempfile = "3"
 
 [build-dependencies]
 cbindgen = "0.26"

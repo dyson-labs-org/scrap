@@ -1,0 +1,17 @@
+name: Execution grant conformance
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo check --locked -p scrap-core --no-default-features
+      - run: cargo test --locked -p scrap-core -p scrap-ffi

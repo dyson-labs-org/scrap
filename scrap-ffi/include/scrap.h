@@ -32,6 +32,7 @@ typedef enum {
     SCRAP_ERR_TOKEN_NOT_VALID_YET = -8,
     SCRAP_ERR_INVALID_CAPABILITY = -9,
     SCRAP_ERR_BUFFER_TOO_SMALL = -10,
+    SCRAP_ERR_AUTHORIZATION_DENIED = -11,
     SCRAP_ERR_INTERNAL = -99,
 } scrap_error_t;
 
@@ -41,6 +42,9 @@ typedef enum {
 
 /* Opaque handle to a capability token */
 typedef struct scrap_token scrap_token_t;
+
+/* Owned proof of authorization for one operation. */
+typedef struct scrap_verified_grant scrap_verified_grant_t;
 
 /* Opaque handle to a token builder */
 typedef struct scrap_token_builder scrap_token_builder_t;
@@ -287,7 +291,7 @@ scrap_error_t scrap_token_encode(
     scrap_buffer_t *cbor_out
 );
 
-/* Validate a token
+/* Inspect a token with optional checks. For execution use scrap_verify_execution_grant.
  * @param token Token handle
  * @param current_time Current Unix timestamp (0 to skip time check)
  * @param issuer_pubkey 33-byte issuer public key (NULL to skip signature check)
@@ -298,6 +302,42 @@ scrap_error_t scrap_token_validate(
     uint64_t current_time,
     const uint8_t *issuer_pubkey
 );
+
+/* Supply trusted local issuer/key, this device's ID, the actual operation and
+ * current Unix time. Strings are NUL-terminated UTF-8. Time zero is denied. */
+typedef struct {
+    const char *issuer;
+    const uint8_t *issuer_key;
+    size_t issuer_key_len;  /* 33 compressed secp256k1 bytes */
+    const char *audience;
+    const char *operation;
+    uint64_t now;
+} scrap_grant_context_t;
+
+/* Root ES256K grant, exact operation, optional time_window. Other constraints
+ * and delegation are denied. On success the caller owns *out; on error *out
+ * is NULL. The output slot must not alias inputs or hold the only copy of a
+ * live handle. The returned handle is independent of all input buffers. */
+scrap_error_t scrap_verify_execution_grant(const uint8_t *token, size_t token_len,
+    const scrap_grant_context_t *context, scrap_verified_grant_t **out);
+
+typedef struct {
+    const uint8_t *data;
+    size_t len;
+} scrap_text_view_t;
+
+/* Text is length-delimited UTF-8, not NUL-terminated. Pointers in this view
+ * remain valid only until the grant is freed. Do not modify or free them. */
+typedef struct {
+    scrap_text_view_t issuer, audience, subject, operation, jti;
+    const uint8_t *commander_key;  /* 33 bytes for verifying the actual command */
+    uint64_t valid_from, deadline; /* valid_from <= now < deadline */
+} scrap_grant_claims_t;
+
+scrap_error_t scrap_verified_grant_claims(const scrap_verified_grant_t *grant,
+    scrap_grant_claims_t *out);
+scrap_error_t scrap_verified_grant_check_time(const scrap_verified_grant_t *grant, uint64_t now);
+void scrap_verified_grant_free(scrap_verified_grant_t *grant);
 
 /* Get token JTI
  * @param token Token handle

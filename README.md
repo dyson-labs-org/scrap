@@ -141,14 +141,38 @@ Three crates provide a reference implementation:
 
 ### scrap-core
 
-Core capability token library (no-std compatible):
+Before dispatch, call `scrap_core::verify_execution_grant` with the received token
+and locally trusted context. It verifies the signature over the original CBOR
+protected bytes, binds the issuer and device, and checks the requested operation
+and current Unix time. The returned handle owns the verified claims.
 
 ```rust
-// Token creation and verification
-pub struct CapabilityToken { ... }
-pub fn verify_token(token: &[u8], operator_pubkey: &PublicKey) -> Result<CapabilityToken>;
-pub fn create_token(payload: TokenPayload, signing_key: &SecretKey) -> Vec<u8>;
+// Integration sketch. The executor supplies the handler, clock, task and journal.
+let ctx = GrantContext {
+    issuer: &config.operator_id, issuer_key: &config.trusted_operator_key,
+    audience: &config.device_id, operation: handler.capability(), now: clock.now()?,
+};
+let grant = verify_execution_grant(&task.token, &ctx)?;
+let claims = grant.claims();
+// Reconstruct the signed message from this token, operation and actual input.
+let message = task.signing_bytes(&task.token, ctx.operation, &task.input)?;
+if !verify_signature(&claims.commander_key, &message, &task.signature)? {
+    return Err(ScrapError::VerificationFailed);
+}
+service.check_terms(&task)?;
+journal.claim(&claims.issuer, &claims.jti)?;
+grant.check_time(clock.now()?)?;
+handler.execute(&task.input)
 ```
+
+This execution profile accepts root ES256K grants up to 16 KiB, an explicit
+concrete operation in the signed capability list, and an optional `time_window`.
+It rejects delegation and restrictions it cannot enforce. Token and window end
+times are exclusive. A missing clock (zero) fails. Decode or inspect historical
+tokens separately with `decode_capability_token` or `parse_and_validate`.
+The [signed order fixture](test-vectors/execution-grant.json) includes a token,
+trusted context, expected claims, and commander-signed input for a free digest
+service. Its [Rust test](scrap-core/tests/execution_grant.rs) verifies both signatures.
 
 **Modules**:
 - `token.rs` - SAT-CAP token structure and serialization
@@ -179,14 +203,25 @@ pub fn verify_execution_proof(proof: &ExecutionProof) -> bool;
 
 ### scrap-ffi
 
-C FFI bindings for non-Rust environments:
+C executors call the same verifier through [scrap.h](scrap-ffi/include/scrap.h).
 
 ```c
-// C API
-scrap_token_t* scrap_token_parse(const uint8_t* data, size_t len);
-int scrap_token_verify(const scrap_token_t* token, const uint8_t* pubkey);
-void scrap_token_free(scrap_token_t* token);
+scrap_verified_grant_t *grant = NULL;
+scrap_error_t rc = scrap_verify_execution_grant(token, token_len, &context, &grant);
+if (rc != SCRAP_OK) return rc;
+scrap_grant_claims_t claims;
+rc = scrap_verified_grant_claims(grant, &claims);
+/* Application hook authenticates the exact command with claims.commander_key,
+ * checks service terms and claims (issuer, jti) durably before dispatch. */
+if (rc == SCRAP_OK) rc = authenticate_and_claim_task(&task, &claims);
+if (rc == SCRAP_OK) rc = scrap_verified_grant_check_time(grant, trusted_unix_time());
+if (rc == SCRAP_OK) rc = execute_task(&task);
+scrap_verified_grant_free(grant);
+return rc;
 ```
+
+Run `cargo test --locked -p scrap-core -p scrap-ffi` on Linux with a C11
+compiler (`cc`) to exercise the fixture and compare Rust with a compiled C client.
 
 **Build**:
 ```bash
