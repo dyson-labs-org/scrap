@@ -7,7 +7,10 @@
 //! - `std` (default): Enable standard library support
 //! - Without `std`: `no_std` compatible for embedded systems
 //!
-//! # Example
+//! For command execution, use [`verify_execution_grant`] with the trusted
+//! issuer, device, requested operation and current time.
+//!
+//! # Issuance and inspection
 //!
 //! ```rust
 //! use scrap_core::{CapabilityTokenBuilder, TokenValidator};
@@ -45,6 +48,9 @@ pub mod crypto;
 pub mod cbor;
 pub mod token;
 pub mod error;
+pub mod grant;
+
+pub use grant::{verify_execution_grant, GrantClaims, GrantContext, VerifiedGrant};
 
 // Re-export types
 pub use types::*;

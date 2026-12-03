@@ -1,5 +1,7 @@
 //! C FFI bindings for SCRAP protocol
 
+mod grant;
+
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
 use std::ptr;
@@ -27,6 +29,7 @@ pub enum ScrapErrorCode {
     TokenNotValidYet = -8,
     InvalidCapability = -9,
     BufferTooSmall = -10,
+    AuthorizationDenied = -11,
     Internal = -99,
 }
 
