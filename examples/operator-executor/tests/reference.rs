@@ -704,30 +704,40 @@ async fn api_rate_limit_returns_retry_after() {
 
 #[test]
 fn authorization_is_rechecked_at_the_device_boundary() {
-    struct SlowValidation(AtomicUsize);
+    struct SlowValidation {
+        deadline: u64,
+        validations: AtomicUsize,
+        executions: AtomicUsize,
+    }
     impl Handler for SlowValidation {
         fn capability(&self) -> &str {
             CAPABILITY
         }
         fn validate(&self, _: &[u8]) -> ApiResult<()> {
-            std::thread::sleep(std::time::Duration::from_millis(1200));
+            self.validations.fetch_add(1, Ordering::SeqCst);
+            while now() < self.deadline {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
             Ok(())
         }
         fn execute(&self, _: &str, _: &[u8]) -> ApiResult<Vec<u8>> {
-            self.0.fetch_add(1, Ordering::SeqCst);
+            self.executions.fetch_add(1, Ordering::SeqCst);
             Ok(vec![])
         }
     }
     let f = Fixture::new();
-    let handler = Arc::new(SlowValidation(AtomicUsize::new(0)));
-    let token = f.signed_token(&f.client.audience, now() + 1, vec![CAPABILITY.into()], None);
+    let deadline = now() + 3;
+    let handler = Arc::new(SlowValidation {
+        deadline,
+        validations: AtomicUsize::new(0),
+        executions: AtomicUsize::new(0),
+    });
+    let token = f.signed_token(&f.client.audience, deadline, vec![CAPABILITY.into()], None);
     let executor = Executor::open(f.executor.clone(), handler.clone()).unwrap();
     let error = executor.execute(f.task_for_token(&token)).unwrap_err();
-    assert!(matches!(
-        error.1,
-        "authorization_expired_before_execution" | "token_expired" | "invalid_protocol_artifact"
-    ));
-    assert_eq!(handler.0.load(Ordering::SeqCst), 0);
+    assert_eq!(handler.validations.load(Ordering::SeqCst), 1);
+    assert_eq!(error.1, "authorization_expired_before_execution");
+    assert_eq!(handler.executions.load(Ordering::SeqCst), 0);
 }
 
 #[test]
