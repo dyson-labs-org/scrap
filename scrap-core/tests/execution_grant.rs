@@ -1,7 +1,8 @@
 use ciborium::value::Value;
 use scrap_core::{
-    decode, decode_capability_token, decode_task_request, encode, encode_capability_token,
-    sign_message, verify_execution_grant, verify_signature, GrantContext, PublicKey,
+    decode, decode_capability_token, decode_task_request, derive_public_key, encode,
+    encode_capability_token, sign_message, verify_execution_grant, verify_signature,
+    CapabilityTokenBuilder, GrantContext, PublicKey,
 };
 
 const VECTOR: &str = include_str!("../../test-vectors/execution-grant.json");
@@ -9,6 +10,66 @@ const TEST_OPERATOR: [u8; 32] = [1; 32];
 
 fn bytes(v: &serde_json::Value) -> Vec<u8> {
     hex::decode(v.as_str().unwrap()).unwrap()
+}
+
+#[test]
+fn existing_issuer_can_sign_a_root_command_grant() {
+    let key = derive_public_key(&TEST_OPERATOR)
+        .unwrap()
+        .try_into()
+        .unwrap();
+    let ctx = GrantContext {
+        issuer: "operator",
+        issuer_key: &key,
+        audience: "device",
+        operation: "cmd:compute:sha_digest",
+        now: 105,
+    };
+    let issue = |builder: CapabilityTokenBuilder| {
+        encode_capability_token(&builder.sign(&TEST_OPERATOR).unwrap()).unwrap()
+    };
+    let root = || {
+        CapabilityTokenBuilder::new(
+            ctx.issuer.into(),
+            "customer".into(),
+            ctx.audience.into(),
+            "order".into(),
+            vec!["query:status".into(), ctx.operation.into()],
+        )
+        .valid_for(100, 10)
+        .chain_depth(0)
+    };
+    assert!(verify_execution_grant(&issue(root()), &ctx).is_err());
+    let token = issue(root().command_key(derive_public_key(&[2; 32]).unwrap()));
+    let grant = verify_execution_grant(&token, &ctx).unwrap();
+    assert_eq!(grant.claims().operation, ctx.operation);
+    assert_eq!(grant.claims().deadline, 110);
+}
+
+#[test]
+fn public_verifier_matches_published_decisions() {
+    let f: serde_json::Value = serde_json::from_str(VECTOR).unwrap();
+    for case in f["decisions"].as_array().unwrap() {
+        let field = |name: &str| case.get(name).unwrap_or(&f[name]);
+        let key = bytes(field("issuer_key_hex")).try_into().unwrap();
+        let ctx = GrantContext {
+            issuer: field("issuer").as_str().unwrap(),
+            issuer_key: &key,
+            audience: field("audience").as_str().unwrap(),
+            operation: field("operation").as_str().unwrap(),
+            now: field("now").as_u64().unwrap(),
+        };
+        let token = case["grant"]
+            .as_str()
+            .map_or(&f["grant_hex"], |name| &f["other_grants_hex"][name]);
+        let decision = verify_execution_grant(&bytes(token), &ctx);
+        assert_eq!(
+            decision.is_ok(),
+            case["allow"].as_bool().unwrap(),
+            "{}: {decision:?}",
+            case["case"]
+        );
+    }
 }
 
 #[test]

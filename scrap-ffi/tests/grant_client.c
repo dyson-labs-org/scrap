@@ -12,13 +12,18 @@ static void print_text(scrap_text_view_t view) {
     putchar('\n');
 }
 
+static scrap_text_view_t text(const char *s) {
+    return (scrap_text_view_t){(const uint8_t *)s, strlen(s)};
+}
+
 int main(int argc, char **argv) {
     assert(argc == 5);
     uint8_t key[33], bytes[16385];
     assert(fread(key, 1, sizeof key, stdin) == sizeof key);
     size_t len = fread(bytes, 1, sizeof bytes, stdin);
     assert(!ferror(stdin));
-    scrap_grant_context_t ctx = {argv[1], key, sizeof key, argv[2], argv[3], strtoull(argv[4], NULL, 10)};
+    scrap_grant_context_t ctx = {text(argv[1]), key, sizeof key, text(argv[2]), text(argv[3]),
+                                 strtoull(argv[4], NULL, 10)};
     scrap_verified_grant_t *grant = NULL;
     scrap_error_t rc = scrap_verify_execution_grant(bytes, len, &ctx, &grant);
     if (rc != SCRAP_OK) {
@@ -27,6 +32,12 @@ int main(int argc, char **argv) {
         return 0;
     }
     assert(grant != NULL);
+    /* The device identifier is compared using its explicit byte length. */
+    scrap_grant_context_t short_id = ctx;
+    short_id.audience.len--;
+    scrap_verified_grant_t *out = grant;
+    assert(scrap_verify_execution_grant(bytes, len, &short_id, &out) == SCRAP_ERR_AUTHORIZATION_DENIED);
+    assert(out == NULL);
     /* The result owns its claims even after callers reuse their input buffers. */
     memset(bytes, 0, len);
     memset(key, 0, sizeof key);
@@ -43,7 +54,7 @@ int main(int argc, char **argv) {
     assert(scrap_verified_grant_check_time(grant, c.deadline) == SCRAP_ERR_TOKEN_EXPIRED);
 
     /* An invalid context cannot leave a successful-looking output handle. */
-    scrap_verified_grant_t *out = grant;
+    out = grant;
     ctx.issuer_key = NULL;
     assert(scrap_verify_execution_grant(bytes, len, &ctx, &out) == SCRAP_ERR_NULL_POINTER);
     assert(out == NULL);

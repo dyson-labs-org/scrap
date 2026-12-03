@@ -15,3 +15,5 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo check --locked -p scrap-core --no-default-features
       - run: cargo test --locked -p scrap-core -p scrap-ffi
+      - run: cargo build --locked -p scrap-ffi
+      - run: python3 scrap-ffi/tests/check_execution_grant.py target/debug/libscrap_ffi.so

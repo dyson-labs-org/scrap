@@ -18,6 +18,7 @@ pub struct GrantContext<'a> {
 }
 
 /// Claims for the specific operation that was verified.
+#[non_exhaustive]
 #[derive(Debug)]
 pub struct GrantClaims {
     pub issuer: String,
@@ -37,6 +38,13 @@ pub struct GrantClaims {
 pub struct VerifiedGrant(GrantClaims);
 
 impl VerifiedGrant {
+    /// Borrow the verified fields for the lifetime of this handle.
+    ///
+    /// ```compile_fail
+    /// fn extend(grant: &mut scrap_core::VerifiedGrant) {
+    ///     grant.claims().deadline += 1;
+    /// }
+    /// ```
     pub fn claims(&self) -> &GrantClaims {
         &self.0
     }

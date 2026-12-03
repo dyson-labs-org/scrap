@@ -303,14 +303,20 @@ scrap_error_t scrap_token_validate(
     const uint8_t *issuer_pubkey
 );
 
-/* Supply trusted local issuer/key, this device's ID, the actual operation and
- * current Unix time. Strings are NUL-terminated UTF-8. Time zero is denied. */
+/* Length-delimited UTF-8. len is the number of bytes, excluding any C terminator. */
 typedef struct {
-    const char *issuer;
+    const uint8_t *data;
+    size_t len;
+} scrap_text_view_t;
+
+/* Supply trusted local issuer/key, this device's ID, the actual operation and
+ * current Unix time. Time zero is denied. */
+typedef struct {
+    scrap_text_view_t issuer;
     const uint8_t *issuer_key;
     size_t issuer_key_len;  /* 33 compressed secp256k1 bytes */
-    const char *audience;
-    const char *operation;
+    scrap_text_view_t audience;
+    scrap_text_view_t operation;
     uint64_t now;
 } scrap_grant_context_t;
 
@@ -320,11 +326,6 @@ typedef struct {
  * live handle. The returned handle is independent of all input buffers. */
 scrap_error_t scrap_verify_execution_grant(const uint8_t *token, size_t token_len,
     const scrap_grant_context_t *context, scrap_verified_grant_t **out);
-
-typedef struct {
-    const uint8_t *data;
-    size_t len;
-} scrap_text_view_t;
 
 /* Text is length-delimited UTF-8, not NUL-terminated. Pointers in this view
  * remain valid only until the grant is freed. Do not modify or free them. */

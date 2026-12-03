@@ -19,9 +19,14 @@ def vector():
         "cmd_pub": bytes.fromhex(customer.public_key_hex[2:]),
         "cns": {"time_window": {"start": start, "end": end}},
     }
-    protected = cbor2.dumps({"header": {"alg": "ES256K", "typ": "SAT-CAP"},
-                             "payload": payload}, canonical=True)
-    grant = cbor2.dumps({"protected": protected, "signature": sign_message(operator.private_key_hex, protected)})
+    def issue(claims, typ="SAT-CAP"):
+        protected = cbor2.dumps({"header": {"alg": "ES256K", "typ": typ},
+                                 "payload": claims}, canonical=True)
+        return cbor2.dumps({"protected": protected, "signature": sign_message(operator.private_key_hex, protected)})
+
+    grant = issue(payload)
+    outside_window = dict(payload, iat=start, exp=end)
+    del outside_window["cns"]
 
     # Same application signing message as the operator/executor reference.
     # The zero payment fields represent its free test service.
@@ -39,6 +44,30 @@ def vector():
                      "valid_from": start, "deadline": end},
         "command": {"bound_request_hex": request.hex(), "input_hex": data.hex(),
                     "signature_der_hex": sign_message(customer.private_key_hex, message).hex()},
+        "other_grants_hex": {
+            "plain": issue(outside_window).hex(),
+            "child": issue(dict(payload, prf="parent"), "SAT-CAP-DEL").hex(),
+            "area": issue(dict(payload, cns={"max_area_km2": 5})).hex(),
+        },
+        "decisions": [
+            {"case": "published order", "allow": True},
+            {"case": "other device", "audience": "EXAMPLE-SAT-B", "allow": False},
+            {"case": "other operation", "operation": "cmd:compute:other", "allow": False},
+            {"case": "longer operation", "operation": "cmd:compute:sha_digest:extra", "allow": False},
+            {"case": "other issuer", "issuer": "OTHER", "allow": False},
+            {"case": "untrusted key", "issuer_key_hex": customer.public_key_hex[2:], "allow": False},
+            {"case": "unavailable clock", "now": 0, "allow": False},
+            {"case": "before window", "now": start - 1, "allow": False},
+            {"case": "window opens", "now": start, "allow": True},
+            {"case": "last valid second", "now": end - 1, "allow": True},
+            {"case": "window closes", "now": end, "allow": False},
+            {"case": "valid without window", "grant": "plain", "now": end - 1, "allow": True},
+            {"case": "before issuance", "grant": "plain", "now": start - 1, "allow": False},
+            {"case": "at token expiry", "grant": "plain", "now": end, "allow": False},
+            {"case": "after token expiry", "grant": "plain", "now": end + 1, "allow": False},
+            {"case": "delegation", "grant": "child", "allow": False},
+            {"case": "unsupported restriction", "grant": "area", "allow": False},
+        ],
     }
 
 

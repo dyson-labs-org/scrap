@@ -712,8 +712,6 @@ dependencies = [
  "cbindgen",
  "hex",
  "scrap-core",
- "serde_json",
- "tempfile",
 ]
 
 [[package]]

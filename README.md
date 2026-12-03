@@ -220,8 +220,14 @@ scrap_verified_grant_free(grant);
 return rc;
 ```
 
-Run `cargo test --locked -p scrap-core -p scrap-ffi` on Linux with a C11
-compiler (`cc`) to exercise the fixture and compare Rust with a compiled C client.
+Run the same [authorization decisions](test-vectors/execution-grant.json) through
+Rust and a standalone C11 client on Linux:
+
+```sh
+cargo test --locked -p scrap-core -p scrap-ffi
+cargo build --locked -p scrap-ffi
+python3 scrap-ffi/tests/check_execution_grant.py target/debug/libscrap_ffi.so
+```
 
 **Build**:
 ```bash

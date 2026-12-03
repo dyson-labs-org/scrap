@@ -3,27 +3,58 @@ use super::ScrapErrorCode;
 use scrap_core::{
     grant::MAX_GRANT_BYTES, verify_execution_grant, GrantContext, ScrapError, VerifiedGrant,
 };
-use std::{
-    ffi::{c_char, CStr},
-    ptr, slice,
-};
+use std::{ptr, slice, str};
 
 #[repr(C)]
 pub struct ScrapGrantContext {
-    pub issuer: *const c_char,
+    pub issuer: ScrapTextView,
     pub issuer_key: *const u8,
     pub issuer_key_len: usize,
-    pub audience: *const c_char,
-    pub operation: *const c_char,
+    pub audience: ScrapTextView,
+    pub operation: ScrapTextView,
     pub now: u64,
 }
 
-/// Borrowed UTF-8. The verified handle owns this storage.
+impl ScrapGrantContext {
+    unsafe fn read(&self) -> Result<GrantContext<'_>, ScrapErrorCode> {
+        if self.issuer_key.is_null() {
+            return Err(ScrapErrorCode::NullPointer);
+        }
+        if self.issuer_key_len != 33 {
+            return Err(ScrapErrorCode::InvalidKey);
+        }
+        // Each view is borrowed only for the synchronous core call.
+        unsafe {
+            Ok(GrantContext {
+                issuer: self.issuer.read()?,
+                issuer_key: &*self.issuer_key.cast::<[u8; 33]>(),
+                audience: self.audience.read()?,
+                operation: self.operation.read()?,
+                now: self.now,
+            })
+        }
+    }
+}
+
+/// Length-delimited UTF-8 shared by trusted context and borrowed result views.
 #[repr(C)]
 #[derive(Default)]
 pub struct ScrapTextView {
     pub data: *const u8,
     pub len: usize,
+}
+
+impl ScrapTextView {
+    unsafe fn read(&self) -> Result<&str, ScrapErrorCode> {
+        if self.data.is_null() {
+            return Err(ScrapErrorCode::NullPointer);
+        }
+        if self.len > MAX_GRANT_BYTES {
+            return Err(ScrapErrorCode::AuthorizationDenied);
+        }
+        str::from_utf8(unsafe { slice::from_raw_parts(self.data, self.len) })
+            .map_err(|_| ScrapErrorCode::AuthorizationDenied)
+    }
 }
 
 impl From<&str> for ScrapTextView {
@@ -58,9 +89,8 @@ fn error_code(e: ScrapError) -> i32 {
 }
 
 /// # Safety
-/// Non-null input pointers must be readable for the specified lengths. Context
-/// strings must be NUL-terminated. The output slot must be writable and distinct
-/// from the inputs. See scrap.h for ownership.
+/// Non-null input pointers must be readable for the specified lengths. The output
+/// slot must be writable and distinct from the inputs. See scrap.h for ownership.
 #[no_mangle]
 pub unsafe extern "C" fn scrap_verify_execution_grant(
     bytes: *const u8,
@@ -72,34 +102,18 @@ pub unsafe extern "C" fn scrap_verify_execution_grant(
         return ScrapErrorCode::NullPointer as i32;
     }
     unsafe { out.write(ptr::null_mut()) };
-    let Some(c) = (unsafe { context.as_ref() }) else {
+    let Some(context) = (unsafe { context.as_ref() }) else {
         return ScrapErrorCode::NullPointer as i32;
     };
-    if bytes.is_null()
-        || c.issuer_key.is_null()
-        || c.issuer.is_null()
-        || c.audience.is_null()
-        || c.operation.is_null()
-    {
+    if bytes.is_null() {
         return ScrapErrorCode::NullPointer as i32;
-    }
-    if c.issuer_key_len != 33 {
-        return ScrapErrorCode::InvalidKey as i32;
     }
     if len > MAX_GRANT_BYTES {
         return ScrapErrorCode::CborDecode as i32;
     }
-    let strings =
-        unsafe { [c.issuer, c.audience, c.operation].map(|p| CStr::from_ptr(p).to_str()) };
-    let [Ok(issuer), Ok(audience), Ok(operation)] = strings else {
-        return ScrapErrorCode::AuthorizationDenied as i32;
-    };
-    let ctx = GrantContext {
-        issuer,
-        audience,
-        operation,
-        now: c.now,
-        issuer_key: unsafe { &*c.issuer_key.cast::<[u8; 33]>() },
+    let ctx = match unsafe { context.read() } {
+        Ok(ctx) => ctx,
+        Err(e) => return e as i32,
     };
     match verify_execution_grant(unsafe { slice::from_raw_parts(bytes, len) }, &ctx) {
         Ok(grant) => {
