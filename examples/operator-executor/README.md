@@ -208,7 +208,7 @@ restart cannot silently restore spent authority.
 ## Verify the implementation
 
 ```sh
-cargo test --workspace --locked -j 2
+cargo test --locked -p scrap-core -p scrap-reference -j 2
 cargo fmt -p scrap-reference --check
 cargo clippy --locked -p scrap-reference --all-targets --no-deps -- -D warnings
 python examples/operator-executor/smoke.py --binary target/debug/scrap-reference
@@ -220,5 +220,8 @@ wrong targets, expiry, unsupported constraints, issuance retries, concurrent
 execution, restart replay, and failed handlers. The smoke test runs both servers
 and the documented CLI with temporary identities, then restarts the executor,
 retries with the operator offline, verifies saved evidence, and exercises the
-operator approval workflow. CI also runs the existing core, FFI, and Lightning
-tests, including the repository's interoperability vectors.
+operator approval workflow. The reference checks track stable Rust. A separate
+CI job runs `cargo test --workspace --locked -j 2` on Rust 1.99.0, including the
+existing core, FFI, Lightning, and interoperability tests. The existing
+`lightning 0.0.125` dependency fails to compile on Rust 1.100.1 with E0277
+(`!: Readable`); it is not a dependency of this reference.
