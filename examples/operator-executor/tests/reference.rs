@@ -199,7 +199,28 @@ async fn required_operator_routes_and_executor_http_roundtrip() {
     )
     .await;
     assert_eq!(record["status"], "active");
+    assert_eq!(record["subject"], f.client.subject);
+    assert_eq!(record["audience"], f.client.audience);
+    assert_eq!(record["capabilities"], json!([CAPABILITY]));
     assert!(record.get("token").is_none());
+    let (_, empty) = call(
+        &router,
+        "GET",
+        "/tokens?audience=OTHER",
+        Some(&bearer),
+        None,
+    )
+    .await;
+    assert_eq!(empty["total"], 0);
+    let (_, listed) = call(
+        &router,
+        "GET",
+        &format!("/tokens?audience={}", f.client.audience),
+        Some(&bearer),
+        None,
+    )
+    .await;
+    assert_eq!(listed["total"], 1);
     let task = f.task_for_token(&unbase64(issued["token"].as_str().unwrap(), 16384).unwrap());
     let router = transport::bounded(executor::router(Arc::new(
         Executor::open(f.executor.clone(), Arc::new(ShaDigest)).unwrap(),
@@ -250,20 +271,28 @@ fn approval_is_bound_to_registered_customer_and_exact_request() {
     let op = Operator::open(f.operator.clone()).unwrap();
     let request = f.request();
     assert_eq!(
-        op.issue(request.clone(), None).unwrap_err().1,
+        op.issue(request.clone(), Some("review".into()))
+            .unwrap_err()
+            .1,
         "operator_review_required"
     );
-    op.approve(&request).unwrap();
-    op.issue(request.clone(), None).unwrap();
+    op.approve(&request, "review").unwrap();
+    op.issue(request.clone(), Some("review".into())).unwrap();
+    assert_eq!(
+        op.issue(request.clone(), Some("another-issuance".into()))
+            .unwrap_err()
+            .1,
+        "operator_review_required"
+    );
     let mut changed = request.clone();
     changed.constraints.valid_until = timestamp(now() + 400);
     assert_eq!(
-        op.issue(changed, None).unwrap_err().1,
+        op.issue(changed, Some("review".into())).unwrap_err().1,
         "operator_review_required"
     );
     let mut changed = request;
     changed.subject = "another customer".into();
-    assert!(op.issue(changed, None).is_err());
+    assert!(op.issue(changed, Some("review".into())).is_err());
 }
 
 struct Counting {
@@ -435,4 +464,333 @@ async fn rejects_unknown_fields_oversize_requests_and_expired_access() {
             .0,
         StatusCode::UNAUTHORIZED
     );
+}
+
+#[test]
+fn concurrent_operator_connections_issue_one_token() {
+    let f = Fixture::new();
+    let request = f.request();
+    let first = Operator::open(f.operator.clone()).unwrap();
+    let second = Operator::open(f.operator.clone()).unwrap();
+    let barrier = std::sync::Barrier::new(2);
+    let (a, b) = std::thread::scope(|s| {
+        let a = s.spawn(|| {
+            barrier.wait();
+            first.issue(request.clone(), Some("concurrent".into()))
+        });
+        let b = s.spawn(|| {
+            barrier.wait();
+            second.issue(request.clone(), Some("concurrent".into()))
+        });
+        (a.join().unwrap().unwrap(), b.join().unwrap().unwrap())
+    });
+    assert_eq!(a, b);
+    assert_eq!(
+        first
+            .store
+            .connection()
+            .unwrap()
+            .query_row("SELECT COUNT(*) FROM tokens", [], |r| r.get::<_, u64>(0))
+            .unwrap(),
+        1
+    );
+}
+
+#[test]
+fn restart_keeps_an_interrupted_claim_closed() {
+    let f = Fixture::new();
+    let task = f.task();
+    let bytes = unbase64(&task.request, 16384).unwrap();
+    let request = scrap_core::decode_task_request(&bytes).unwrap();
+    let token = scrap_core::decode_capability_token(&request.capability_token).unwrap();
+    let input = unbase64(&task.input, scrap_reference::MAX_INPUT).unwrap();
+    let message = scrap_core::encode(&(
+        "SCRAP-reference/task/v1",
+        bytes.as_slice(),
+        task.capability.as_str(),
+        input.as_slice(),
+    ))
+    .unwrap();
+    let handler = Arc::new(Counting {
+        calls: AtomicUsize::new(0),
+        fail: false,
+    });
+    let executor = Executor::open(f.executor.clone(), handler.clone()).unwrap();
+    executor
+        .store
+        .connection()
+        .unwrap()
+        .execute(
+            "INSERT INTO tasks(id,fingerprint,state) VALUES(?1,?2,'IN_PROGRESS')",
+            rusqlite::params![token.payload.jti, hex::encode(sha256(&message))],
+        )
+        .unwrap();
+    drop(executor);
+    let executor = Executor::open(f.executor.clone(), handler.clone()).unwrap();
+    assert_eq!(
+        executor.execute(task).unwrap_err().1,
+        "execution_in_progress_or_interrupted"
+    );
+    assert_eq!(handler.calls.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn external_signer_works_without_local_operator_private_key() {
+    let f = Fixture::new();
+    let key = read_key(&f.operator.signing_key_file).unwrap();
+    let public = hex::encode(derive_public_key(&key).unwrap());
+    let mut config = f.operator.clone();
+    config.signing_key_file = f._dir.path().join("absent.key");
+    let signer = Arc::new(KeySigner::from_slice(&key).unwrap());
+    let op =
+        Operator::with_signer(config, Arc::new(operator::StandingTerms), public, signer).unwrap();
+    let response = op.issue(f.request(), None).unwrap();
+    let task = f.task_for_token(&unbase64(response["token"].as_str().unwrap(), 16384).unwrap());
+    Executor::open(f.executor.clone(), Arc::new(ShaDigest))
+        .unwrap()
+        .execute(task)
+        .unwrap();
+}
+
+#[test]
+fn rejects_future_window_delegation_and_trailing_cbor() {
+    let f = Fixture::new();
+    let executor = Executor::open(f.executor.clone(), Arc::new(ShaDigest)).unwrap();
+    let token = f.signed_token(
+        &f.client.audience,
+        now() + 100,
+        vec![CAPABILITY.into()],
+        Some(Constraints {
+            time_window: Some(scrap_core::TimeWindow {
+                start: now() + 50,
+                end: now() + 100,
+            }),
+            ..Default::default()
+        }),
+    );
+    assert_eq!(
+        executor.execute(f.task_for_token(&token)).unwrap_err().1,
+        "outside_time_window"
+    );
+    let token = CapabilityTokenBuilder::new(
+        f.operator.operator_id.clone(),
+        f.client.subject.clone(),
+        f.client.audience.clone(),
+        "delegated".into(),
+        vec![CAPABILITY.into()],
+    )
+    .valid_for(now(), 100)
+    .delegated_from("parent".into())
+    .chain_depth(1)
+    .command_key(hex::decode(&f.client.subject_pubkey).unwrap())
+    .sign(&read_key(&f.operator.signing_key_file).unwrap())
+    .unwrap();
+    assert_eq!(
+        executor
+            .execute(f.task_for_token(&encode_capability_token(&token).unwrap()))
+            .unwrap_err()
+            .1,
+        "delegation_unsupported"
+    );
+    let mut task = f.task();
+    let mut request = unbase64(&task.request, 16384).unwrap();
+    request.push(0);
+    task.request = base64(&request);
+    assert_eq!(executor.execute(task).unwrap_err().1, "trailing_cbor");
+}
+
+#[test]
+fn signed_unknown_constraint_and_duplicate_fields_fail_closed() {
+    use ciborium::value::Value as Cbor;
+    let f = Fixture::new();
+    let wire = f.signed_token(
+        &f.client.audience,
+        now() + 100,
+        vec![CAPABILITY.into()],
+        None,
+    );
+    let mut token = scrap_core::decode_capability_token(&wire).unwrap();
+    let mut protected: Cbor = scrap_core::decode(&token.protected).unwrap();
+    let payload = protected
+        .as_map_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|(k, _)| k.as_text() == Some("payload"))
+        .unwrap();
+    payload.1.as_map_mut().unwrap().push((
+        Cbor::Text("cns".into()),
+        Cbor::Map(vec![(
+            Cbor::Text("unrecognized_safety_limit".into()),
+            Cbor::Bool(true),
+        )]),
+    ));
+    token.protected = scrap_core::encode(&protected).unwrap();
+    token.signature = scrap_core::sign_message(
+        &read_key(&f.operator.signing_key_file).unwrap(),
+        &token.protected,
+    )
+    .unwrap();
+    let wire = encode_capability_token(&token).unwrap();
+    let executor = Executor::open(f.executor.clone(), Arc::new(ShaDigest)).unwrap();
+    assert_eq!(
+        executor.execute(f.task_for_token(&wire)).unwrap_err().1,
+        "unsupported_or_duplicate_field"
+    );
+    let mut outer: Cbor = scrap_core::decode(&wire).unwrap();
+    let entry = outer.as_map().unwrap()[0].clone();
+    outer.as_map_mut().unwrap().push(entry);
+    // make_task's typed decoder also rejects duplicates. Build the bound request
+    // directly to exercise the executor's strict decoder on hostile wire bytes.
+    let mut task = f.task();
+    let mut request =
+        scrap_core::decode_task_request(&unbase64(&task.request, 16384).unwrap()).unwrap();
+    request.capability_token = scrap_core::encode(&outer).unwrap();
+    task.request = base64(&scrap_core::encode_task_request(&request).unwrap());
+    assert_eq!(
+        executor.execute(task).unwrap_err().1,
+        "unsupported_or_duplicate_field"
+    );
+}
+
+#[test]
+fn offline_verifier_checks_operator_and_customer_signatures_without_private_keys() {
+    let f = Fixture::new();
+    let task = f.task();
+    let result = Executor::open(f.executor.clone(), Arc::new(ShaDigest))
+        .unwrap()
+        .execute(task.clone())
+        .unwrap();
+    let dir = f._dir.path().join("saved");
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("task.json"), serde_json::to_vec(&task).unwrap()).unwrap();
+    std::fs::write(
+        dir.join("receipt.json"),
+        serde_json::to_vec(&result).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(dir.join("input.bin"), b"customer input").unwrap();
+    std::fs::write(dir.join("output.bin"), sha256(b"customer input")).unwrap();
+    let mut config = f.client.clone();
+    config.signing_key_file = dir.join("missing.key");
+    scrap_reference::client::verify(&config, &dir).unwrap();
+    let mut forged = task.clone();
+    forged.signature = base64(&[0; 71]);
+    std::fs::write(dir.join("task.json"), serde_json::to_vec(&forged).unwrap()).unwrap();
+    assert!(scrap_reference::client::verify(&config, &dir).is_err());
+    std::fs::write(dir.join("task.json"), serde_json::to_vec(&task).unwrap()).unwrap();
+    config.operator_pubkey = hex::encode(derive_public_key(&[3; 32]).unwrap());
+    assert!(scrap_reference::client::verify(&config, &dir).is_err());
+}
+
+#[tokio::test]
+async fn api_rate_limit_returns_retry_after() {
+    let f = Fixture::new();
+    let router = transport::bounded(operator::router(Arc::new(
+        Operator::open(f.operator).unwrap(),
+    )));
+    for _ in 0..120 {
+        assert_eq!(
+            call(&router, "GET", "/", None, None).await.0,
+            StatusCode::OK
+        );
+    }
+    let response = router
+        .oneshot(Request::builder().uri("/").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(response.headers()["retry-after"], "60");
+}
+
+#[test]
+fn authorization_is_rechecked_at_the_device_boundary() {
+    struct SlowValidation(AtomicUsize);
+    impl Handler for SlowValidation {
+        fn capability(&self) -> &str {
+            CAPABILITY
+        }
+        fn validate(&self, _: &[u8]) -> ApiResult<()> {
+            std::thread::sleep(std::time::Duration::from_millis(1200));
+            Ok(())
+        }
+        fn execute(&self, _: &str, _: &[u8]) -> ApiResult<Vec<u8>> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok(vec![])
+        }
+    }
+    let f = Fixture::new();
+    let handler = Arc::new(SlowValidation(AtomicUsize::new(0)));
+    let token = f.signed_token(&f.client.audience, now() + 1, vec![CAPABILITY.into()], None);
+    let executor = Executor::open(f.executor.clone(), handler.clone()).unwrap();
+    let error = executor.execute(f.task_for_token(&token)).unwrap_err();
+    assert!(matches!(
+        error.1,
+        "authorization_expired_before_execution" | "token_expired" | "invalid_protocol_artifact"
+    ));
+    assert_eq!(handler.0.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn paid_requests_and_wrong_operator_signatures_never_reach_the_handler() {
+    let f = Fixture::new();
+    let handler = Arc::new(Counting {
+        calls: AtomicUsize::new(0),
+        fail: false,
+    });
+    let executor = Executor::open(f.executor.clone(), handler.clone()).unwrap();
+    let mut task = f.task();
+    let mut request =
+        scrap_core::decode_task_request(&unbase64(&task.request, 16384).unwrap()).unwrap();
+    request.payment_amount_msat = 1000;
+    let request_bytes = scrap_core::encode_task_request(&request).unwrap();
+    let input = unbase64(&task.input, scrap_reference::MAX_INPUT).unwrap();
+    let message = scrap_core::encode(&(
+        "SCRAP-reference/task/v1",
+        request_bytes.as_slice(),
+        task.capability.as_str(),
+        input.as_slice(),
+    ))
+    .unwrap();
+    task.request = base64(&request_bytes);
+    task.signature = base64(
+        &scrap_core::sign_message(&read_key(&f.client.signing_key_file).unwrap(), &message)
+            .unwrap(),
+    );
+    assert_eq!(
+        executor.execute(task).unwrap_err().1,
+        "paid_task_unsupported"
+    );
+    let token = CapabilityTokenBuilder::new(
+        f.operator.operator_id.clone(),
+        f.client.subject.clone(),
+        f.client.audience.clone(),
+        "wrong-signer".into(),
+        vec![CAPABILITY.into()],
+    )
+    .valid_for(now(), 100)
+    .command_key(hex::decode(&f.client.subject_pubkey).unwrap())
+    .sign(&[3; 32])
+    .unwrap();
+    assert!(executor
+        .execute(f.task_for_token(&encode_capability_token(&token).unwrap()))
+        .is_err());
+    assert_eq!(handler.calls.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn private_artifact_publication_never_overwrites_existing_content() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("task.json");
+    config::write_private(&path, b"original complete artifact").unwrap();
+    assert!(config::write_private(&path, b"replacement").is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), b"original complete artifact");
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(
+            std::fs::metadata(path).unwrap().permissions().mode() & 0o077,
+            0
+        );
+    }
 }

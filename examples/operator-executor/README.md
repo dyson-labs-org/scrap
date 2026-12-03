@@ -56,7 +56,8 @@ Run the same `run` command again to retrieve the stored result. Restart the
 executor and retry it again. Stop the operator before retrying a saved task to
 exercise offline authorization verification. The token must still be valid.
 The `verify` command works with both services stopped, including after token
-expiry, to check historical evidence.
+expiry, to check historical evidence. It verifies operator authorization,
+customer task signing, executor proof, and output bytes using public keys.
 
 The servers bind to `127.0.0.1` by default. For a second device, provision only
 its executor config/key and database location, update its absolute paths, and
@@ -79,6 +80,15 @@ The server implements the three required operation groups from
 | Tokens | `POST /tokens`, `GET /tokens`, `GET /tokens/{token_id}` |
 | OAuth client credentials | `POST /oauth/token` |
 
+The local walkthrough uses HTTP and file-backed development keys. The draft's
+deployment requirements are HTTPS with TLS 1.2+ and an HSM or secure enclave for
+the operator signing key. For deployment, terminate TLS at an operator-managed
+proxy and construct `Operator::with_signer` with your implementation of
+`scrap_core::Signer`. That constructor verifies the public key against the
+signer and never opens the development private-key file. The advertised classes
+identify the implemented API operation groups. Running the local walkthrough
+alone establishes no production security conformance.
+
 Only the landing page, conformance declaration, and credential exchange are
 public. The remaining Operator API routes require the expiring bearer issued
 by `/oauth/token`. Send client credentials as form fields. The executor uses
@@ -98,6 +108,14 @@ with the same customer and request returns the original token. Changing the
 request returns `409 idempotency_conflict`. The customer CLI saves and reuses
 this key. Token records and access tokens survive operator restarts. Listing
 and status responses expose metadata, and token issuance returns the credential.
+Status includes the subject, audience, capabilities and validity start. Its
+`usage` is null because the offline executor owns the actual task journal.
+Operator status tracks issuance and expiry; learning that a token was exhausted
+requires a separate executor-to-operator usage integration.
+
+Each service limits incoming traffic to 120 requests per minute per process and
+returns `429` with `Retry-After`. The executor HTTP adapter permits four concurrent workers.
+Deployments with multiple replicas should enforce shared quotas at their ingress.
 
 ### Connect an operator workflow
 
@@ -113,15 +131,16 @@ returns `409 operator_review_required`. After reviewing `request.json`, the
 operator runs this local command with its own configuration.
 
 ```sh
-target/debug/scrap-reference approve --config /tmp/scrap-identities/operator.json --request /tmp/scrap-reviewed-task/request.json
+target/debug/scrap-reference approve --config /tmp/scrap-identities/operator.json --directory /tmp/scrap-reviewed-task
 ```
 
 Retry the customer's `run` command for that task directory. The approval is
-bound to the registered customer and the exact request. The 409 response and
+bound to the registered customer, exact request, and saved issuance idempotency
+key. Changing any of those requires another approval. Reusing all three returns
+the original token, including across concurrent operator processes. The 409 response and
 local approval record are example extensions to the draft's synchronous token
-issuance flow. No pending token is issued. The example approval covers the
-requested scope and expiry; your workflow determines how often to permit
-issuance within that scope.
+issuance flow. The resulting capability is issued only after approval. The
+approval-record policy requires the `Idempotency-Key` header.
 
 ## Executor and your service handler
 
@@ -189,7 +208,7 @@ restart cannot silently restore spent authority.
 ## Verify the implementation
 
 ```sh
-cargo test --locked -p scrap-core -p scrap-reference
+cargo test --workspace --locked -j 2
 cargo fmt -p scrap-reference --check
 cargo clippy --locked -p scrap-reference --all-targets --no-deps -- -D warnings
 python examples/operator-executor/smoke.py --binary target/debug/scrap-reference
@@ -201,4 +220,5 @@ wrong targets, expiry, unsupported constraints, issuance retries, concurrent
 execution, restart replay, and failed handlers. The smoke test runs both servers
 and the documented CLI with temporary identities, then restarts the executor,
 retries with the operator offline, verifies saved evidence, and exercises the
-operator approval workflow.
+operator approval workflow. CI also runs the existing core, FFI, and Lightning
+tests, including the repository's interoperability vectors.

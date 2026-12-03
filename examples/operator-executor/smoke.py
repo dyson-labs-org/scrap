@@ -121,7 +121,7 @@ def main():
                 refused = run(*reviewed_submit, expected=1)
                 assert "operator_review_required" in refused.stderr
                 assert not (review_dir / "task.json").exists()
-                run("approve", "--config", config_path, "--request", review_dir / "request.json")
+                run("approve", "--config", config_path, "--directory", review_dir)
                 run(*reviewed_submit)
                 run("verify", "--config", customer, "--directory", review_dir)
                 print("PASS: discovery, authorization, execution, restart replay, offline verification, tamper rejection, operator approval")

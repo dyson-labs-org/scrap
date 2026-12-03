@@ -12,10 +12,10 @@ use axum::{
     routing::{get, post},
     Form, Json, Router,
 };
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use scrap_core::{
     derive_public_key, encode_capability_token, sha256, CapabilityTokenBuilder, Constraints,
-    KeySigner, TimeWindow,
+    KeySigner, Signer, TimeWindow,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -79,7 +79,7 @@ impl AuthorizationPolicy for ApprovalRecord {
 pub struct Operator {
     pub config: OperatorConfig,
     pub public_key: String,
-    signer: KeySigner,
+    signer: Arc<dyn Signer + Send + Sync>,
     secret_digest: [u8; 32],
     pub store: Store,
     policy: Arc<dyn AuthorizationPolicy>,
@@ -100,6 +100,30 @@ impl Operator {
         policy: Arc<dyn AuthorizationPolicy>,
     ) -> anyhow::Result<Self> {
         let key = read_key(&config.signing_key_file)?;
+        let public_key = hex::encode(derive_public_key(&key)?);
+        Self::with_signer(
+            config,
+            policy,
+            public_key,
+            Arc::new(KeySigner::from_slice(&key)?),
+        )
+    }
+
+    /// Supply an HSM-backed `scrap_core::Signer` and its provisioned public key.
+    /// This constructor never opens `signing_key_file`.
+    pub fn with_signer(
+        config: OperatorConfig,
+        policy: Arc<dyn AuthorizationPolicy>,
+        public_key: String,
+        signer: Arc<dyn Signer + Send + Sync>,
+    ) -> anyhow::Result<Self> {
+        // Verify configuration and signer correspondence before serving requests.
+        let challenge = b"SCRAP reference operator signer startup check";
+        let signature = signer.sign_digest(&sha256(challenge))?;
+        anyhow::ensure!(
+            scrap_core::verify_signature(&hex::decode(&public_key)?, challenge, &signature)?,
+            "signer and public key differ"
+        );
         let secret = read_secret(&config.client_secret_file)?;
         anyhow::ensure!(
             secret.len() >= 32,
@@ -107,8 +131,8 @@ impl Operator {
         );
         let store = Store::open(&config.database)?;
         Ok(Self {
-            public_key: hex::encode(derive_public_key(&key)?),
-            signer: KeySigner::from_slice(&key)?,
+            public_key,
+            signer,
             secret_digest: sha256(secret.as_bytes()),
             config,
             store,
@@ -133,23 +157,26 @@ impl Operator {
         }
     }
 
-    pub fn request_hash(&self, request: &TokenRequest) -> ApiResult<String> {
+    pub fn request_hash(&self, request: &TokenRequest, idem: Option<&str>) -> ApiResult<String> {
         Ok(hex::encode(sha256(&serde_json::to_vec(&(
             self.config.client_id.as_str(),
             request,
+            idem,
         ))?)))
     }
 
     pub fn validate_request(&self, request: &TokenRequest, current: u64) -> ApiResult<(u64, u64)> {
-        require(
-            request.subject == self.config.subject
-                && request.subject_pubkey == self.config.subject_pubkey,
-            "subject_not_registered_to_client",
-        )?;
-        require(
-            request.audience == self.config.audience,
-            "satellite_not_found",
-        )?;
+        if request.subject != self.config.subject
+            || request.subject_pubkey != self.config.subject_pubkey
+        {
+            return Err(ApiError(
+                StatusCode::FORBIDDEN,
+                "subject_not_registered_to_client",
+            ));
+        }
+        if request.audience != self.config.audience {
+            return Err(ApiError(StatusCode::NOT_FOUND, "satellite_not_found"));
+        }
         require(request.capabilities == [CAPABILITY], "invalid_capability")?;
         require(
             request.payment.is_none() && request.delegation.is_none(),
@@ -176,14 +203,27 @@ impl Operator {
 
     /// Idempotency is scoped to the registered client and the full request.
     pub fn issue(&self, request: TokenRequest, idem: Option<String>) -> ApiResult<Value> {
+        if let Some(ref key) = idem {
+            require(
+                !key.is_empty() && key.len() <= 128,
+                "invalid_idempotency_key",
+            )?;
+        }
+        if self.config.require_approval_record {
+            require(idem.is_some(), "approval_requires_idempotency_key")?;
+        }
         let current = now();
-        let (start, end) = self.validate_request(&request, current)?;
-        let request_hash = self.request_hash(&request)?;
+        self.validate_request(&request, current)?;
+        let request_hash = self.request_hash(&request, idem.as_deref())?;
         self.policy
             .authorize(&request, &request_hash, &self.store)?;
-        let conn = self.store.connection()?;
+        let mut conn = self.store.connection()?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        // Policy evaluation and acquisition of the journal can take time.
+        let current = now();
+        let (start, end) = self.validate_request(&request, current)?;
         if let Some(ref key) = idem {
-            let previous: Option<(String, String)> = conn
+            let previous: Option<(String, String)> = tx
                 .query_row(
                     "SELECT request_hash,response FROM tokens WHERE client=?1 AND idem=?2",
                     params![self.config.client_id, key],
@@ -215,19 +255,25 @@ impl Operator {
                 time_window: Some(TimeWindow { start, end }),
                 ..Default::default()
             })
-            .sign_with(&self.signer)?;
+            .sign_with(self.signer.as_ref())?;
+        require(now() < end, "authorization_expired_during_issuance")?;
         let response = json!({"token_id": id, "token": base64(&encode_capability_token(&token)?),
             "token_format": "CBOR+ECDSA", "token_decoded": {"header": token.header, "payload": token.payload},
             "status": "active", "created_at": timestamp(current), "expires_at": timestamp(end),
             "links": [{"rel": "self", "href": format!("/tokens/{id}")}]});
-        conn.execute("INSERT INTO tokens(id,client,request_hash,idem,expires,response) VALUES(?1,?2,?3,?4,?5,?6)",
+        tx.execute("INSERT INTO tokens(id,client,request_hash,idem,expires,response) VALUES(?1,?2,?3,?4,?5,?6)",
             params![id, self.config.client_id, request_hash, idem, end, serde_json::to_string(&response)?])?;
+        tx.commit()?;
         Ok(response)
     }
 
-    pub fn approve(&self, request: &TokenRequest) -> ApiResult<String> {
+    pub fn approve(&self, request: &TokenRequest, idem: &str) -> ApiResult<String> {
+        require(
+            !idem.is_empty() && idem.len() <= 128,
+            "invalid_idempotency_key",
+        )?;
         self.validate_request(request, now())?;
-        let digest = self.request_hash(request)?;
+        let digest = self.request_hash(request, Some(idem))?;
         self.store.connection()?.execute(
             "INSERT OR IGNORE INTO approvals(request_hash) VALUES(?1)",
             [&digest],
@@ -328,6 +374,7 @@ fn satellite_value(op: &Operator, detailed: bool) -> Value {
 struct Filters {
     status: Option<String>,
     capability: Option<String>,
+    audience: Option<String>,
     limit: Option<usize>,
     offset: Option<usize>,
 }
@@ -345,6 +392,7 @@ async fn satellites(
     Query(query): Query<Filters>,
 ) -> ApiResult<Json<Value>> {
     op.authenticate(&headers)?;
+    require(query.audience.is_none(), "unsupported_filter")?;
     let (limit, offset) = query.pagination()?;
     let matches = query.status.as_deref().is_none_or(|v| v == "operational")
         && query.capability.as_deref().is_none_or(|v| v == CAPABILITY);
@@ -386,7 +434,10 @@ async fn issue(
             "invalid_idempotency_key",
         )?;
     }
-    Ok((StatusCode::CREATED, Json(op.issue(request, idem)?)))
+    let issued = tokio::task::spawn_blocking(move || op.issue(request, idem))
+        .await
+        .map_err(|_| ApiError(StatusCode::INTERNAL_SERVER_ERROR, "operator_unavailable"))??;
+    Ok((StatusCode::CREATED, Json(issued)))
 }
 
 fn status_record(response: &str, expires: u64) -> ApiResult<Value> {
@@ -400,6 +451,14 @@ fn status_record(response: &str, expires: u64) -> ApiResult<Value> {
     } else {
         "active"
     });
+    let payload = value["token_decoded"]["payload"].clone();
+    value["subject"] = payload["sub"].clone();
+    value["audience"] = payload["aud"].clone();
+    value["capabilities"] = payload["cap"].clone();
+    value["valid_from"] = json!(timestamp(
+        payload["cns"]["time_window"]["start"].as_u64().unwrap_or(0)
+    ));
+    value["usage"] = Value::Null;
     Ok(value)
 }
 async fn token_status(
@@ -436,6 +495,15 @@ async fn tokens(
             .is_none_or(|v| ["active", "expired"].contains(&v)),
         "invalid_status",
     )?;
+    if query
+        .audience
+        .as_deref()
+        .is_some_and(|aud| aud != op.config.audience)
+    {
+        return Ok(Json(
+            json!({"tokens":[],"total":0,"limit":limit,"offset":offset}),
+        ));
+    }
     let conn = op.store.connection()?;
     let filter = "client=?1 AND (?2 IS NULL OR (?2='active' AND expires>?3) OR (?2='expired' AND expires<=?3))";
     let total: u64 = conn.query_row(

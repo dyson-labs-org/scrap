@@ -1,13 +1,15 @@
 use crate::{
     config::{read_key, read_secret, write_private, ClientConfig},
-    executor::{make_task, verify_result, Completed, Task},
+    executor::{make_task, strict_token, task_message, verify_result, Completed, Task},
     now,
     operator::{TokenConstraints, TokenRequest},
     random_id, timestamp, unbase64, CAPABILITY, MAX_BODY, MAX_INPUT,
 };
 use anyhow::{ensure, Context, Result};
 use reqwest::{Client, Response, Url};
-use scrap_core::{decode_capability_token, derive_public_key, sha256, KeySigner, TokenValidator};
+use scrap_core::{
+    decode_task_request, derive_public_key, sha256, verify_signature, KeySigner, TokenValidator,
+};
 use serde_json::Value;
 use std::{fs, io::Read, path::Path, time::Duration};
 
@@ -94,13 +96,19 @@ async fn response_json(mut response: Response) -> Result<Value> {
     Ok(value)
 }
 
-fn checked_token(config: &ClientConfig, token_bytes: &[u8]) -> Result<()> {
-    let token = decode_capability_token(token_bytes)?;
+fn checked_token(config: &ClientConfig, token_bytes: &[u8], current: Option<u64>) -> Result<()> {
+    let token = strict_token(token_bytes)?;
     let issuer = hex::decode(&config.operator_pubkey)?;
-    TokenValidator::new(&token)
-        .with_issuer_key(&issuer)
-        .at_time(now())
-        .validate()?;
+    let mut validator = TokenValidator::new(&token).with_issuer_key(&issuer);
+    if let Some(current) = current {
+        validator = validator.at_time(current);
+        ensure!(current < token.payload.exp, "token expired");
+    }
+    validator.validate()?;
+    ensure!(
+        token.header.typ == "SAT-CAP" && token.payload.prf.is_none(),
+        "delegation unsupported"
+    );
     ensure!(
         token.payload.aud == config.audience
             && token.payload.sub == config.subject
@@ -108,8 +116,35 @@ fn checked_token(config: &ClientConfig, token_bytes: &[u8]) -> Result<()> {
         "token does not match requested service"
     );
     ensure!(
-        token.payload.cmd_pub == Some(derive_public_key(&read_key(&config.signing_key_file)?)?),
+        token.payload.cmd_pub == Some(hex::decode(&config.subject_pubkey)?),
         "token is bound to a different requester"
+    );
+    Ok(())
+}
+
+fn checked_task(config: &ClientConfig, task: &Task, current: Option<u64>) -> Result<()> {
+    let request_bytes = unbase64(&task.request, 16 * 1024)?;
+    let request = decode_task_request(&request_bytes)?;
+    checked_token(config, &request.capability_token, current)?;
+    let token = strict_token(&request.capability_token)?;
+    let key = token.payload.cmd_pub.context("missing customer key")?;
+    let binding = [
+        token.payload.jti.as_bytes(),
+        request.payment_hash.as_slice(),
+    ]
+    .concat();
+    ensure!(
+        verify_signature(&key, &binding, &request.binding_sig)?,
+        "invalid customer binding signature"
+    );
+    let message = task_message(
+        &request_bytes,
+        &task.capability,
+        &unbase64(&task.input, MAX_INPUT)?,
+    )?;
+    ensure!(
+        verify_signature(&key, &message, &unbase64(&task.signature, 80)?)?,
+        "invalid customer task signature"
     );
     Ok(())
 }
@@ -202,12 +237,13 @@ pub async fn run(
             16 * 1024,
         )
         .map_err(|e| anyhow::anyhow!("{}", e.1))?;
-        checked_token(config, &token)?;
+        checked_token(config, &token, Some(now()))?;
         let signer = KeySigner::from_slice(&read_key(&config.signing_key_file)?)?;
         task = make_task(&token, &input, CAPABILITY, &signer)
             .map_err(|e| anyhow::anyhow!("{}", e.1))?;
         write_private(&task_path, &serde_json::to_vec_pretty(&task)?)?;
     }
+    checked_task(config, &task, Some(now()))?;
     let response = response_json(
         client
             .post(endpoint(executor_url, "/tasks")?)
@@ -250,6 +286,7 @@ fn save_result(path: &Path, bytes: &[u8]) -> Result<()> {
 
 pub fn verify(config: &ClientConfig, directory: &Path) -> Result<()> {
     let task = serde_json::from_slice(&fs::read(directory.join("task.json"))?)?;
+    checked_task(config, &task, None)?;
     let completed = serde_json::from_slice(&fs::read(directory.join("receipt.json"))?)?;
     let output = verify_result(&task, &completed, &hex::decode(&config.executor_pubkey)?)
         .map_err(|e| anyhow::anyhow!("{}", e.1))?;

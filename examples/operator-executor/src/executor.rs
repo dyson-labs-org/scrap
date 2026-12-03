@@ -64,7 +64,7 @@ impl Handler for ShaDigest {
     }
 }
 
-fn task_message(request: &[u8], capability: &str, input: &[u8]) -> ApiResult<Vec<u8>> {
+pub(crate) fn task_message(request: &[u8], capability: &str, input: &[u8]) -> ApiResult<Vec<u8>> {
     Ok(encode(&(
         "SCRAP-reference/task/v1",
         request,
@@ -129,9 +129,11 @@ fn fields<'a>(value: &'a Value, allowed: &[&str]) -> ApiResult<Vec<(&'a str, &'a
     Ok(result)
 }
 
-fn strict_token(bytes: &[u8]) -> ApiResult<CapabilityToken> {
+pub(crate) fn strict_token(bytes: &[u8]) -> ApiResult<CapabilityToken> {
     let wire = cbor_value(bytes)?;
-    fields(&wire, &["protected", "signature"])?;
+    for (_, value) in fields(&wire, &["protected", "signature"])? {
+        require(value.as_bytes().is_some(), "expected_cbor_byte_string")?;
+    }
     let token = decode_capability_token(bytes)?;
     let content = cbor_value(&token.protected)?;
     for (key, value) in fields(&content, &["header", "payload"])? {
@@ -162,6 +164,7 @@ pub struct Executor {
     signer: KeySigner,
     pub store: Store,
     handler: Arc<dyn Handler>,
+    workers: Arc<tokio::sync::Semaphore>,
 }
 
 impl Executor {
@@ -178,6 +181,7 @@ impl Executor {
             config,
             issuer_key,
             handler,
+            workers: Arc::new(tokio::sync::Semaphore::new(4)),
         })
     }
 
@@ -300,6 +304,21 @@ impl Executor {
         }
         // Persist the claim before crossing the device boundary. A crash leaves
         // IN_PROGRESS and requires reconciliation; it never automatically reruns.
+        let deadline = token
+            .payload
+            .cns
+            .as_ref()
+            .and_then(|c| c.time_window.as_ref())
+            .map_or(token.payload.exp, |window| window.end);
+        if now() >= deadline {
+            self.store
+                .connection()?
+                .execute("UPDATE tasks SET state='FAILED' WHERE id=?1", [id])?;
+            return Err(ApiError(
+                StatusCode::BAD_REQUEST,
+                "authorization_expired_before_execution",
+            ));
+        }
         let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             self.handler.execute(id, &input)
         }))
@@ -393,8 +412,16 @@ async fn execute(
     body: Result<Json<Task>, JsonRejection>,
 ) -> ApiResult<Json<Completed>> {
     let Json(task) = body.map_err(|_| ApiError(StatusCode::BAD_REQUEST, "invalid_request"))?;
-    tokio::task::spawn_blocking(move || executor.execute(task))
-        .await
-        .map_err(|_| ApiError(StatusCode::INTERNAL_SERVER_ERROR, "executor_unavailable"))?
-        .map(Json)
+    let permit = executor
+        .workers
+        .clone()
+        .try_acquire_owned()
+        .map_err(|_| ApiError(StatusCode::TOO_MANY_REQUESTS, "executor_busy"))?;
+    tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        executor.execute(task)
+    })
+    .await
+    .map_err(|_| ApiError(StatusCode::INTERNAL_SERVER_ERROR, "executor_unavailable"))?
+    .map(Json)
 }

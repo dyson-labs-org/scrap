@@ -8,7 +8,7 @@ description = "Runnable SCRAP Operator API and executor integration reference"
 [dependencies]
 scrap-core = { path = "../../scrap-core" }
 axum = "0.8"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "sync"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
@@ -21,9 +21,9 @@ subtle = "2"
 zeroize = "1"
 anyhow = "1"
 ciborium = "0.2"
+tempfile = "3"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 
 [dev-dependencies]
-tempfile = "3"
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"

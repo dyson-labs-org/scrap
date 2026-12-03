@@ -59,7 +59,7 @@ enum Command {
         #[arg(long)]
         config: PathBuf,
         #[arg(long)]
-        request: PathBuf,
+        directory: PathBuf,
     },
     /// Independently check the saved receipt and output, with both services offline.
     Verify {
@@ -113,10 +113,13 @@ async fn main() -> Result<()> {
             )
             .await?
         }
-        Command::Approve { config, request } => {
+        Command::Approve { config, directory } => {
             let operator = Operator::open(read_config(&config)?)?;
             let digest = operator
-                .approve(&read_config(&request)?)
+                .approve(
+                    &read_config(&directory.join("request.json"))?,
+                    &std::fs::read_to_string(directory.join("idempotency.key"))?,
+                )
                 .map_err(|e| anyhow::anyhow!("{}", e.1))?;
             println!("Approved request {digest}");
         }

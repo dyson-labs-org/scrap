@@ -3,7 +3,7 @@ use rand::{rngs::OsRng, RngCore};
 use scrap_core::{derive_public_key, KeySigner};
 use serde::{Deserialize, Serialize};
 use std::{
-    fs::{self, OpenOptions},
+    fs,
     io::Write,
     path::{Path, PathBuf},
 };
@@ -42,6 +42,7 @@ pub struct ClientConfig {
     pub client_id: String,
     pub client_secret_file: PathBuf,
     pub subject: String,
+    pub subject_pubkey: String,
     pub audience: String,
     pub signing_key_file: PathBuf,
     pub operator_pubkey: String,
@@ -62,12 +63,8 @@ pub fn read_secret(path: &Path) -> Result<Zeroizing<String>> {
             "secret file must be owner-only"
         );
     }
-    Ok(Zeroizing::new(
-        fs::read_to_string(path)
-            .context("read secret file")?
-            .trim()
-            .to_owned(),
-    ))
+    let contents = Zeroizing::new(fs::read_to_string(path).context("read secret file")?);
+    Ok(Zeroizing::new(contents.trim().to_owned()))
 }
 
 pub fn read_key(path: &Path) -> Result<Zeroizing<Vec<u8>>> {
@@ -78,16 +75,17 @@ pub fn read_key(path: &Path) -> Result<Zeroizing<Vec<u8>>> {
 }
 
 pub fn write_private(path: &Path, bytes: &[u8]) -> Result<()> {
-    let mut options = OpenOptions::new();
-    options.write(true).create_new(true);
+    let parent = path.parent().context("file requires a parent directory")?;
+    let mut file = tempfile::NamedTempFile::new_in(parent)?;
+    file.write_all(bytes)?;
+    file.as_file().sync_all()?;
+    // Publish complete contents atomically, and never overwrite another task or key.
+    file.persist_noclobber(path)
+        .context("create a new private file")?;
     #[cfg(unix)]
     {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
+        fs::File::open(parent)?.sync_all()?;
     }
-    let mut file = options.open(path).context("create a new private file")?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
     Ok(())
 }
 
@@ -109,7 +107,7 @@ pub fn init(directory: &Path) -> Result<()> {
         let mut key = Zeroizing::new([0u8; 32]);
         OsRng.fill_bytes(&mut *key);
         public.push(hex::encode(derive_public_key(&*key)?));
-        let encoded = Zeroizing::new(hex::encode(*key));
+        let encoded = Zeroizing::new(hex::encode(key.as_slice()));
         write_private(&directory.join(format!("{name}.key")), encoded.as_bytes())?;
     }
     write_private(
@@ -140,6 +138,7 @@ pub fn init(directory: &Path) -> Result<()> {
         client_id: operator.client_id.clone(),
         client_secret_file: operator.client_secret_file.clone(),
         subject: operator.subject.clone(),
+        subject_pubkey: public[2].clone(),
         audience: operator.audience.clone(),
         signing_key_file: directory.join("client.key"),
         operator_pubkey: public[0].clone(),
