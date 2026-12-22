@@ -65,7 +65,7 @@ cap-payload = {
     aud: tstr,                  ; Audience (target satellite ID)
     iat: timestamp,             ; Issued at, inclusive lower bound (§2.7.3)
     exp: timestamp,             ; Exclusive deadline to start
-    jti: jti,                   ; Unique token ID
+    "jti" => jti,                   ; Unique token ID
     cap: [+ capability],        ; Granted capabilities
     ? cns: constraints,         ; Constraints on capabilities
     ? prf: jti,                 ; Parent token JTI (for delegations)
@@ -117,7 +117,7 @@ attempt-assignment = {
     deliverable_ids: [* tstr],
     executor: tstr,
     iss: tstr,
-    jti: jti
+    "jti" => jti
 }
 
 ; =============================================================================
@@ -170,7 +170,7 @@ dispute-message = {
     payment_hash: sha256-hash,
     dispute_type: dispute-type,
     evidence: dispute-evidence,
-    timestamp: timestamp,
+    "timestamp" => timestamp,
     customer_sig: ecdsa-signature
 }
 
@@ -305,7 +305,7 @@ isl-scrap-message = {
     sender: tstr,                ; Sender satellite ID
     recipient: tstr,             ; Recipient satellite ID
     sequence: uint,              ; Message sequence number
-    timestamp: timestamp,
+    "timestamp" => timestamp,
     payload: scrap-payload,
     ? hmac: bytes .size 32       ; Optional HMAC for integrity
 }
@@ -357,7 +357,7 @@ lightning-wrapper = {
 
 heartbeat = {
     sender: tstr,
-    timestamp: timestamp,
+    "timestamp" => timestamp,
     ? channel_states: [* channel-state-summary],
     ? pending_htlcs: uint,
     ? queue_depth: uint
@@ -383,7 +383,7 @@ cbba-bid = {
     cost: uint,                  ; Bid cost (internal units)
     estimated_completion: timestamp,
     capabilities_offered: [+ capability],
-    timestamp: timestamp,
+    "timestamp" => timestamp,
     bidder_sig: ecdsa-signature
 }
 

@@ -15,10 +15,11 @@ For validation, install cddl tool:
 
 import argparse
 import json
-import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 try:
     import cbor2
@@ -80,8 +81,7 @@ def generate_capability_token():
     signature = bytes(72)
 
     token = {
-        "header": header,
-        "payload": payload,
+        "protected": cbor2.dumps({"header": header, "payload": payload}),
         "signature": signature
     }
 
@@ -109,15 +109,14 @@ def generate_delegation_token():
         "cap": ["cmd:imaging:msi"],  # Subset of parent caps
         "cns": {
             "max_area_km2": 500  # More restrictive than parent
-        }
+        },
     }
 
     signature = bytes(72)
 
     token = {
-        "header": header,
-        "payload": payload,
-        "signature": signature
+        "protected": cbor2.dumps({"header": header, "payload": payload}),
+        "signature": signature,
     }
 
     write_cbor("delegation_token.cbor", token)
@@ -127,13 +126,13 @@ def generate_delegation_token():
 
 def generate_bound_task_request():
     """Generate a bound task request with payment."""
-    # Use actual test vector values
-    capability_token_cbor = bytes.fromhex(
-        "a8636973736d4f50455241544f522d544553546373756271534154454c4c4954452d312d"
-        "31323334356361756471534154454c4c4954452d322d3132333436636961741a65a51e40"
-        "636578701a65a66fc0636a746970746573742d696d6167696e672d30303163636170816f"
-        "636d643a696d6167696e673a6d736963636e73a16c6d61785f617265615f6b6d321903e8"
-    )
+    # Embed the existing signed bytes verbatim. Binding signatures remain placeholders.
+    vectors = EXAMPLES_DIR.parents[1] / "test-vectors" / "computed.json"
+    grant = json.loads(vectors.read_text())["capability_token"]["computed"]
+    capability_token_cbor = cbor2.dumps({
+        "protected": bytes.fromhex(grant["protected_hex"]),
+        "signature": bytes.fromhex(grant["protected_signature_der_hex"]),
+    })
 
     payment_hash = bytes.fromhex(
         "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
@@ -261,8 +260,8 @@ def generate_isl_message():
         "hmac": bytes(32)
     }
 
-    write_cbor("isl_scrap_message.cbor", msg)
-    write_json("isl_scrap_message.json", msg)
+    write_cbor("isl_tasklib_message.cbor", msg)
+    write_json("isl_tasklib_message.json", msg)
     return msg
 
 
@@ -304,28 +303,40 @@ def generate_heartbeat():
 
 def validate_against_schema(cddl_path: Path, cbor_files: list[Path]) -> bool:
     """Validate CBOR files against CDDL schema using cddl tool."""
+    roots = {
+        "delegation_token": "capability-token",
+        "isl_tasklib_message": "isl-scrap-message",
+    }
     all_valid = True
-
-    for cbor_file in cbor_files:
-        result = subprocess.run(
-            ["cddl", str(cddl_path), "validate", str(cbor_file)],
-            capture_output=True,
-            text=True
-        )
-
-        if result.returncode == 0:
-            print(f"  ✓ {cbor_file.name}: valid")
-        else:
-            print(f"  ✗ {cbor_file.name}: invalid")
-            print(f"    {result.stderr.strip()}")
-            all_valid = False
+    with TemporaryDirectory() as directory:
+        schema = Path(directory) / "example.cddl"
+        for message in sorted(cbor_files):
+            # The CLI validates only the first type. Select it per example.
+            root = roots.get(message.stem, message.stem.replace("_", "-"))
+            schema.write_text(
+                f"example = {root}\n" + cddl_path.read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                ["cddl", "--ci", "validate", "--cddl", schema, "--cbor", message],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode:
+                print(f"  {message.name}: invalid\n{result.stderr}{result.stdout}")
+                all_valid = False
+            else:
+                print(f"  {message.name}: valid")
 
     return all_valid
 
 
 def main():
     parser = argparse.ArgumentParser(description="Generate CDDL validation examples")
-    parser.add_argument("--validate", action="store_true", help="Validate against schema")
+    parser.add_argument(
+        "--validate", action="store_true", help="Validate against schema"
+    )
     args = parser.parse_args()
 
     print("Generating CBOR examples...")
@@ -350,12 +361,8 @@ def main():
             print(f"Error: Schema not found at {cddl_path}")
             sys.exit(1)
 
-        # Check if cddl tool is available
-        result = subprocess.run(["which", "cddl"], capture_output=True)
-        if result.returncode != 0:
-            print("Warning: cddl tool not found. Install with: cargo install cddl")
-            print("Skipping validation.")
-            return
+        if not shutil.which("cddl"):
+            sys.exit("Missing cddl. Run cargo install cddl --version 0.10.7 --locked")
 
         cbor_files = list(EXAMPLES_DIR.glob("*.cbor"))
         if validate_against_schema(cddl_path, cbor_files):
