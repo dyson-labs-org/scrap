@@ -94,6 +94,7 @@ class Agreement:
     retention_policy: str
     mapping: Mapping | None = None
     default_time_system: str | None = None
+    omit_smurf_agreement_ref: bool = False
 
 
 @dataclass(frozen=True)
