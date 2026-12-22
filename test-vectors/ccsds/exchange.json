@@ -1,0 +1,24 @@
+{
+  "profile": "scrap-ground/1",
+  "agreement": "test-42",
+  "environment": "test",
+  "sender": "P",
+  "receiver": "C",
+  "role": "mps-file-consumer",
+  "edition": "529.1-B-1",
+  "subset": "MPSPlanFile",
+  "plan": ["test-mission", "plan-41", 2],
+  "steps": [
+    [{"profile":"scrap-ground/2"}, "reject"],
+    [{"role":"mps-mal-consumer"}, "reject"],
+    [{"sender":"other"}, "reject"],
+    [{"environment":"operational"}, "reject"],
+    [{"authenticated":false}, "reject"],
+    [{"authenticated":"false"}, "reject"],
+    [{"sequence":true}, "reject"],
+    [{}, "record-plan"],
+    [{}, "repeat-ack"],
+    [{"changed_bytes":true}, "conflict"],
+    [{"exchange_id":"next","sequence":3}, "hold"]
+  ]
+}

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SCRAP · {order} · Processing review</title>
+<style>{style}</style>
+</head>
+<body id="top">
+<header>
+<div class="wrap mast">
+<div class="brand">
+<svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+<circle cx="18" cy="18" r="12"/><ellipse cx="18" cy="18" rx="19" ry="6" transform="rotate(-40 18 18)"/>
+<circle cx="29" cy="8" r="3" fill="currentColor" stroke="none"/>
+</svg>
+SCRAP <span>Processing review</span>
+</div>
+<nav aria-label="Report"><a href="#timeline">Timeline</a><a href="#results">Results</a><a href="#comparison">Comparison</a><a href="#evidence">Evidence</a></nav>
+</div>
+</header>
+<main>
+<div class="overview">
+<div class="wrap">
+<div class="hero">
+<div>
+<div class="kicker">Synthetic ground simulation</div>
+<h1>The buyer chose <em>worker {worker}&#8217;s preview.</em></h1>
+<p>Worker A&#8217;s return path failed. The coordinator obtained permission to send the image to B. The receiver checked the signed receipt and preview. The simulated buyer judged quality.</p>
+<div class="order">{order} / Rev {revision} / {task}</div>
+</div>
+<figure>
+<div class="scene">
+<a href="source.bmp"><img src="source.bmp" alt="Synthetic estuary with a winding river and fields"><span>Source · 256 × 192</span></a>
+<a href="A/preview.bmp"><img src="A/preview.bmp" alt="Reduced image from A"><span>A · 64 × 48</span></a>
+<a href="B/preview.bmp"><img src="B/preview.bmp" alt="Reduced image from B"><span>B · 64 × 48</span></a>
+</div>
+<figcaption>Each worker averaged 4 × 4 blocks of pixels. Open any image to inspect the original file.</figcaption>
+</figure>
+</div>
+<dl class="summary">
+<div><dt>Processing order</dt><dd>{orders}</dd></div>
+<div><dt>Execution attempts</dt><dd>{attempts}</dd></div>
+<div><dt>Proposals denied</dt><dd>{denials}</dd></div>
+<div><dt>Accepted result</dt><dd>{accepted}</dd></div>
+</dl>
+</div>
+</div>
+<div class="outcomes"><div class="wrap">
+<span><b>{transfers}</b> unauthorized transfers</span><span><b>{dispatches}</b> unauthorized dispatches</span>
+<span><b>{late}</b> late result retained</span><span><b>{duplicates}</b> duplicate ignored</span>
+<span><b>{payments}</b> payments</span><span><b>{settlements}</b> settlements</span>
+</div></div>
+<section class="wrap" id="timeline">
+<div class="kicker">01 / Timeline · simulated seconds</div>
+<h2>Who could start work, and when?</h2>
+<p class="lead">Losing contact gave B no authority to act. The coordinator had to block further starts by A. The owner had to release the image and the provider had to permit B to process it.</p>
+<div class="pair">
+<div>
+<h3>Original attempt and permissions</h3>
+<ol>
+<li><b>{auth_a} s</b>Issuer authorizes A for this order.</li>
+<li><b>{dispatch_a} s</b>A starts processing.</li>
+<li class="warn"><b>{interrupted} s</b>Return interrupted. A&#8217;s result is unknown.</li>
+<li><b>{fence} s</b>Coordinator fences A against another start.</li>
+<li class="warn"><b>{release} s</b>B denied. Owner release missing.</li>
+<li class="warn"><b>{provider} s</b>B denied. Provider permission missing.</li>
+<li class="pass"><b>{auth_b} s</b>Both permissions present. Issuer authorizes B.</li>
+<li><b>{start} s</b>B starts processing.</li>
+</ol>
+</div>
+<div>
+<h3>Verification and recovery</h3>
+<ol>
+<li><b>{expiry} s</b>B&#8217;s grant expires for new starts.</li>
+<li><b>{arrival} s</b>Receiver verifies B&#8217;s receipt and preview.</li>
+<li><b>{ack} s</b>Receiver acknowledges B&#8217;s result.</li>
+<li class="pass"><b>{choice} s</b>Buyer accepts B&#8217;s preview.</li>
+<li><b>{restored} s</b>Receiver restarts from its saved decision.</li>
+<li><b>{returned} s</b>A&#8217;s late result verifies. Receiver retains it.</li>
+<li><b>{replayed} s</b>Receiver ignores A&#8217;s duplicate return.</li>
+<li class="limit"><b>{cutoff} s</b>Receipt deadline · policy boundary</li>
+</ol>
+</div>
+</div>
+<details>
+<summary>Inspect the replacement decisions</summary>
+<p>These are simulated local permissions. The issuer signs the execution grant separately. Neither denied proposal transferred any image bytes or started work.</p>
+<table>
+<thead><tr><th>Proposal</th><th>Owner release</th><th>Provider permission</th><th>Decision</th></tr></thead>
+<tbody>
+<tr><th>{release} s</th><td>Missing</td><td>Present</td><td>Denied</td></tr>
+<tr><th>{provider} s</th><td>Present</td><td>Missing</td><td>Denied</td></tr>
+<tr><th>{auth_b} s</th><td>Present</td><td>Present</td><td>Authorized</td></tr>
+</tbody></table>
+</details>
+<div class="window">
+<div>
+<h3>Why was B&#8217;s receipt valid after expiry?</h3>
+<p>B started at {start} s, while the grant was active. At {arrival} s the receiver checked that earlier start against the signed evidence. This check grants no new permission to run.</p>
+</div>
+<div class="clock">
+<div class="track" style="--expiry:{expiry_pct:.2}%">
+<span style="left:{start_pct:.2}%">Start {start} s</span>
+<span style="left:{arrival_pct:.2}%">Receipt {arrival} s</span>
+</div>
+<div class="ticks"><b>Grant<br>{auth_b} s</b><b style="left:{expiry_pct:.2}%">Expires<br>{expiry} s</b><b>Cutoff<br>{cutoff} s</b></div>
+<small>Delivery at exactly {cutoff} s fails a separate boundary test. The pilot makes no delivery then.</small>
+</div>
+</div>
+</section>
+<section class="wrap" id="results">
+<div class="kicker">02 / {deliverable}</div>
+<h2>Same image, different receipts</h2>
+<p class="lead">The previews match byte for byte. Their common file digest tells you what arrived. Each worker&#8217;s signed receipt ties those bytes to a distinct authorized attempt through its request.</p>
+<div class="pair products">
+<div>
+<a href="A/preview.bmp"><img src="A/preview.bmp" alt="Late preview from worker A"></a>
+<div><h3>Worker A</h3><strong>Late · retained</strong>
+<p>Output <code>{product_short}…</code><br>Receipt <code>{short_a}…</code></p>
+</div></div>
+<div>
+<a href="B/preview.bmp"><img src="B/preview.bmp" alt="Accepted preview from worker B"></a>
+<div><h3>Worker {worker}</h3><strong>Buyer accepted</strong>
+<p>Output <code>{product_short}…</code><br>Receipt <code>{short_b}…</code></p>
+</div></div>
+</div>
+<details>
+<summary>Compare the full SHA-256 digests</summary>
+<dl class="hashes">
+<dt><a href="source.bmp">Source image</a></dt><dd>{source}</dd>
+<dt><a href="recipe.txt">{recipe} configuration</a></dt><dd>{config}</dd>
+<dt>Both previews · {bytes} bytes each</dt><dd>{product}</dd>
+<dt><a href="A/V.cbor">Receipt · attempt-A</a></dt><dd>{receipt_a}</dd>
+<dt><a href="B/V.cbor">Receipt · attempt-B</a></dt><dd>{receipt_b}</dd>
+</dl>
+</details>
+<h3 class="sub">What survived the restart?</h3>
+<p>The receiver checked the signed assertions and recomputed the pixels. The simulated buyer judged quality. A later valid receipt could add to the history without changing the buyer&#8217;s choice.</p>
+<table>
+<thead><tr><th>Receiver record</th><th>Worker A</th><th>Buyer&#8217;s choice</th></tr></thead>
+<tbody>
+<tr><th><a href="receiver.json">Before restart</a></th><td>Return pending</td><td>{before}</td></tr>
+<tr><th><a href="receiver-135.json">Late return</a></th><td>Result retained</td><td>{before}</td></tr>
+<tr><th><a href="receiver-136.json">After replay</a></th><td>Duplicate ignored</td><td>{after}</td></tr>
+</tbody>
+</table>
+</section>
+<section class="wrap" id="comparison">
+<div class="kicker">03 / Comparison</div>
+<h2>What can a receiver establish?</h2>
+<p class="lead">Both runs use the same image, recipe, permission gates, interruption and buyer policy. SCRAP lets the receiver check who authorized and signed the work against independently supplied keys and an approved assignment.</p>
+<table>
+<thead><tr><th>Evidence</th><th>Trusted local baseline</th><th>SCRAP execution only</th></tr></thead>
+<tbody>
+<tr><th>Input and output</th><td>Input digest and local preview calculation</td><td>Same checks plus signed bindings</td></tr>
+<tr><th>Authorization</th><td>Trusted operator records</td><td>Local permissions plus signed grant and request</td></tr>
+<tr><th>Worker identity</th><td>Local attribution</td><td>Executor signature</td></tr>
+<tr><th>Receipt check</th><td>No signed receipt</td><td>Signed assertion, retained start and product bytes</td></tr>
+<tr><th>Attempts</th>{both_attempts}</tr>
+<tr><th>Accepted results</th>{both_accepted}</tr>
+<tr><th>Simulated recovery</th>{sim_recover}</tr>
+<tr><th>Simulated acceptance</th>{sim_accept}</tr>
+</tbody>
+</table>
+<details>
+<summary>View measured local runtime</summary>
+<p>One sample per run, baseline first. Timings include computation, verification and disk I/O through the saved choice. They exclude compilation, restart and late returns. Cache, host load and storage affect these figures. They measure no mission latency or speed advantage.</p>
+<table>
+<thead><tr><th>Elapsed time</th><th>Baseline</th><th>SCRAP</th></tr></thead>
+<tbody>
+<tr><th>From interruption</th>{elapsed_recover}</tr>
+<tr><th>From authorization setup</th>{elapsed_accept}</tr>
+</tbody>
+</table>
+</details>
+</section>
+<section class="wrap" id="evidence">
+<div class="kicker">04 / Evidence</div>
+<h2>Inspect the records</h2>
+<p>Only the SCRAP exchange is signed. The trace, permissions, clock, receiver checkpoints and buyer choice are trusted simulation records. This local report describes the run at generation time.</p>
+<details>
+<summary>Open the trace, assignments and signed exchanges</summary>
+<p class="links"><a href="trace.json">Execution trace</a><a href="terms.txt">Terms</a><a href="recipe.txt">Recipe</a><a href="interrupted.json">Interruption</a><a href="fence.json">Fence</a><a href="baseline/receiver-136.json">Baseline journal</a></p>
+<table>
+<thead><tr><th>Artifact</th><th>Worker A</th><th>Worker B</th></tr></thead>
+<tbody>
+<tr><th>Assignment</th><td><a href="A/assignment.json">attempt-A</a></td><td><a href="B/assignment.json">attempt-B</a></td></tr>
+<tr><th>Context</th><td><a href="A/C.cbor">A context</a></td><td><a href="B/C.cbor">B context</a></td></tr>
+<tr><th>Grant and signed request</th><td><a href="A/W.cbor">A request</a></td><td><a href="B/W.cbor">B request</a></td></tr>
+<tr><th>Observed start</th><td><a href="A/started.json">A journal</a></td><td><a href="B/started.json">B journal</a></td></tr>
+<tr><th>Signed receipt</th><td><a href="A/V.cbor">A receipt</a></td><td><a href="B/V.cbor">B receipt</a></td></tr>
+</tbody>
+</table>
+<p>The CBOR files contain the original wire bytes. The trace provides their digests and the public test identities.</p>
+</details>
+</section>
+</main>
+<footer><div class="wrap">
+<p>This ground-only simulation reloads a trusted journal in one process. It makes no distributed exactly-once guarantee. There is no live spacecraft, station handover, payment network, settlement service or CCSDS conformance claim.</p>
+<a href="#top">Back to top ↑</a>
+</div></footer>
+</body>
+</html>

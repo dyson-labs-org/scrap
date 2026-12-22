@@ -1,0 +1,219 @@
+page,table,item,feature,ref,status,role,support,scope,evidence,limit
+A-4,A2.1.5.1.1.1.1,1,SrvMgtUtilReq,3.2.2,M,output,Y,field,batch.xml,new online Type 1 only
+A-4,A2.1.5.1.2.1,2,SrvMgtUtilReqHeader,3.2.3,M,output,Y,field,batch.xml,new online Type 1 only
+A-4,A2.1.5.1.2.2,2.1,originatingOrganization,T3-1 [7],M,output,Y,field,batch.xml,new online Type 1 only
+A-4,A2.1.5.1.2.2,2.2,generationTime,T3-1 [7],M,output,Y,field,batch.xml,new online Type 1 only
+A-4,A2.1.5.1.2.2,2.3,version,T3-1 [7],M,output,Y,field,batch.xml,new online Type 1 only
+A-4,A2.1.5.1.2.2,2.4,startTime,T3-1 [7],O,output,N,omitted,single,online ignores header window
+A-4,A2.1.5.1.2.2,2.5,endTime,T3-1 [7],O,output,N,omitted,single,online ignores header window
+A-4,A2.1.5.1.2.2,2.6,purpose,T3-1 [7],O,output,Y,field,batch.xml,test text only
+A-4,A2.1.5.1.2.2,2.7,description,T3-1 [7],O,output,Y,field,batch.xml,test text only
+A-5,A2.1.5.1.2.2,2.8,securityClassification,T3-1 [7],O,output,Y,field,batch.xml,new online Type 1 only
+A-5,A2.1.5.1.2.2,2.9,utilizationReqStatus,T3-1,M,output,Y,field,operational,TEST or OPERATIONAL
+A-5,A2.1.5.1.3.1,3,RequestType,3.2.4,M,output,Y,field,batch.xml,new online Type 1 only
+A-5,A2.1.5.1.3.2,3.1,requestID,T3-2,M,output,Y,field,batch.xml,new online Type 1 only
+A-5,A2.1.5.1.3.2,3.2,serviceAgreementRef,T3-2,O,output,Y,field,identifiers_and_omission,ICD controls omission
+A-5,A2.1.5.1.3.2,3.3,comment,T3-2,O,output,N,omitted,single,no comment mapping
+A-5,A2.1.5.1.4.1,4,ServicePkgReq,3.2.5,M,output,Y,field,batch.xml,new online Type 1 only
+A-5,A2.1.5.1.4.2,4.1,requestID,T3-2,M,output,Y,field,batch.xml,new online Type 1 only
+A-5,A2.1.5.1.4.2,4.2,serviceAgreementRef,T3-2,O,output,Y,field,identifiers_and_omission,ICD controls omission
+A-5,A2.1.5.1.4.2,4.3,comment,T3-2,O,output,N,omitted,single,no comment mapping
+A-5,A2.1.5.1.4.2,4.4,spaceUserNode,T3-3,M,output,Y,field,batch.xml,new online Type 1 only
+A-6,A2.1.5.2.1.1,5,CommsPlanningReq,3.3.3,O,output,N,omitted,SMURF.md,no communications planning
+A-6,A2.1.5.2.1.2,5.1,requestID,T3-2,M,output,N,parent-off,SMURF.md,no communications planning
+A-6,A2.1.5.2.1.2,5.2,serviceAgreementRef,T3-2,O,output,N,parent-off,SMURF.md,no communications planning
+A-6,A2.1.5.2.1.2,5.3,comment,T3-2,O,output,N,parent-off,SMURF.md,no communications planning
+A-6,A2.1.5.2.1.2,5.4,spaceUserNode,T3-4,M,output,N,parent-off,SMURF.md,no communications planning
+A-6,A2.1.5.2.1.2,5.5,trajectoryRef,T3-4,M,output,N,parent-off,SMURF.md,no communications planning
+A-6,A2.1.5.2.1.2,5.6,configurationProfileRef,T3-4,O,output,N,parent-off,SMURF.md,no communications planning
+A-7,A2.1.5.2.2.1,6,CommsPlanningTypeList,3.3.4,M,output,N,gap,SMURF.md,X9-6 no communications planning
+A-7,A2.1.5.2.2.2,6.1,planningInfoType,T3-7 [7],M,output,N,parent-off,SMURF.md,no communications planning
+A-7,A2.1.5.2.3.1,7,Constraints,3.3.5,O,output,N,omitted,SMURF.md,no communications planning
+A-8,A2.1.5.3.1.1,8,ReportReq,3.4.3,O,output,N,omitted,SMURF.md,no reports
+A-8,A2.1.5.3.1.2,8.1,requestID,T3-2,M,output,N,parent-off,SMURF.md,no reports
+A-8,A2.1.5.3.1.2,8.2,serviceAgreementRef,T3-2,O,output,N,parent-off,SMURF.md,no reports
+A-8,A2.1.5.3.1.2,8.3,comment,T3-2,O,output,N,parent-off,SMURF.md,no reports
+A-8,A2.1.5.3.1.2,8.4,spaceUserNode,T3-5,M,output,N,parent-off,SMURF.md,no reports
+A-8,A2.1.5.3.1.2,8.5,startTime,T3-5,M,output,N,parent-off,SMURF.md,no reports
+A-8,A2.1.5.3.1.2,8.6,endTime,T3-5,M,output,N,parent-off,SMURF.md,no reports
+A-8,A2.1.5.3.2.1,9,SimpleScheduleRepReq,3.4.4,O,output,N,omitted,SMURF.md,no reports
+A-8,A2.1.5.3.2.2,9.1,requestID,T3-2,M,output,N,parent-off,SMURF.md,no reports
+A-8,A2.1.5.3.2.2,9.2,serviceAgreementRef,T3-2,O,output,N,parent-off,SMURF.md,no reports
+A-8,A2.1.5.3.2.2,9.3,Comment,T3-2,O,output,N,parent-off,SMURF.md,no reports
+A-8,A2.1.5.3.2.2,9.4,spaceUserNode,T3-5,M,output,N,parent-off,SMURF.md,no reports
+A-8,A2.1.5.3.2.2,9.5,startTime,T3-5,M,output,N,parent-off,SMURF.md,no reports
+A-8,A2.1.5.3.2.2,9.6,endTime,T3-5,M,output,N,parent-off,SMURF.md,no reports
+A-8,A2.1.5.3.2.2,9.7,reportType,T3-6,M,output,N,parent-off,SMURF.md,no reports
+A-9,A2.1.5.3.3.1,10,ApertureLocation,3.4.5,O,output,N,omitted,SMURF.md,no reports
+A-9,A2.1.5.3.4.1,11,ApertureReference,3.4.6,C1,output,N/A,inactive,atomic_unsupported,report not selected
+A-9,A2.1.5.3.4.2,11.1,siteRef,T3-5 [7],M,output,N,parent-off,SMURF.md,no reports
+A-9,A2.1.5.3.4.2,11.2,apertureRef,T3-5 [7],O,output,N,parent-off,SMURF.md,no reports
+A-9,A2.1.5.3.5.1,12,ApertureCelestialBodyPosition,3.4.7,C2,output,N/A,inactive,atomic_unsupported,report not selected
+A-10,A2.1.5.3.5.2,12.1,celestialBody,T3-6 [7],M,output,N,parent-off,SMURF.md,no reports
+A-10,A2.1.5.3.5.2,12.2,celestialBodyLat,T3-6 [7],M,output,N,parent-off,SMURF.md,no reports
+A-10,A2.1.5.3.5.2,12.3,celestialBodylong,T3-6 [7],M,output,N,parent-off,SMURF.md,no reports
+A-10,A2.1.5.3.5.2,12.4,celestialBodyAltitude,T3-6 [7],O,output,N,parent-off,SMURF.md,no reports
+A-10,A2.1.5.3.5.2,12.5,apertureName,T3-6 [7],O,output,N,parent-off,SMURF.md,no reports
+A-11,A2.1.5.4.1.1,13,DataEntityReq,3.5.3,O,output,N,omitted,SMURF.md,no data entity request
+A-11,A2.1.5.4.1.2,13.1,requestID,T3-2,M,output,N,parent-off,SMURF.md,no data entity request
+A-11,A2.1.5.4.1.2,13.2,serviceAgreementRef,T3-2,O,output,N,parent-off,SMURF.md,no data entity request
+A-11,A2.1.5.4.1.2,13.3,comment,T3-2,O,output,N,parent-off,SMURF.md,no data entity request
+A-11,A2.1.5.4.1.2,13.4,spaceUserNode,T3-7,M,output,N,parent-off,SMURF.md,no data entity request
+A-11,A2.1.5.4.1.2,13.5,configurationProfileRef,T3-7,O,output,N,parent-off,SMURF.md,no data entity request
+A-11,A2.1.5.4.1.2,13.6,eventSequenceRef,T3-7,O,output,N,parent-off,SMURF.md,no data entity request
+A-11,A2.1.5.4.1.2,13.7,serviceAgreementRef,T3-7,O,output,N,parent-off,SMURF.md,no data entity request
+A-11,A2.1.5.4.1.2,13.8,servicePackageRef,T3-7,O,output,N,parent-off,SMURF.md,no data entity request
+A-11,A2.1.5.4.1.2,13.9,trajectoryRef,T3-7,O,output,N,parent-off,SMURF.md,no data entity request
+A-11,A2.1.5.4.1.2,13.10,ddorScanPatternref,T3-7,O,output,N,parent-off,SMURF.md,no data entity request
+A-11,A2.1.5.4.1.2,13.11,sicfRef,T3-7,O,output,N,parent-off,SMURF.md,no data entity request
+A-12,A2.1.5.5.1.1,14,OnlineSrvPkgReq,3.6.3,O,output,Y,field,batch.xml,new online Type 1 only
+A-12,A2.1.5.5.1.2,14.1,requestID,T3-2,M,output,Y,field,batch.xml,new online Type 1 only
+A-12,A2.1.5.5.1.2,14.2,serviceAgreementRef,T3-2,O,output,Y,field,identifiers_and_omission,ICD controls omission
+A-12,A2.1.5.5.1.2,14.3,comment,T3-2,O,output,N,omitted,single,no comment mapping
+A-12,A2.1.5.5.1.2,14.4,spaceUserNode,T3-3,M,output,Y,field,batch.xml,new online Type 1 only
+A-12,A2.1.5.5.1.2,14.5,serviceReqID,T3-3,M,output,Y,field,batch.xml,new online Type 1 only
+A-12,A2.1.5.5.2.1,15,NewOnlineSrvPkgReq,3.6.4,C3,output,N,pending,batch.xml,new only pending C3/C4
+A-12,A2.1.5.5.2.2,15.1,requestID,T3-2,M,output,Y,field,batch.xml,new online Type 1 only
+A-12,A2.1.5.5.2.2,15.2,serviceAgreementRef,T3-2,O,output,Y,field,identifiers_and_omission,ICD controls omission
+A-12,A2.1.5.5.2.2,15.3,comment,T3-2,O,output,N,omitted,single,no comment mapping
+A-12,A2.1.5.5.2.2,15.4,spaceUserNode,T3-3,M,output,Y,field,batch.xml,new online Type 1 only
+A-12,A2.1.5.5.2.2,15.5,serviceReqID,T3-8,M,output,Y,field,batch.xml,new online Type 1 only
+A-13,A2.1.5.5.3.1,16,ReplaceOnlineSrvPkgReq,3.6.5,C4,output,N,pending,atomic_unsupported,no replacement pending C3/C4
+A-13,A2.1.5.5.3.2,16.1,requestID,T3-2,M,output,N,parent-off,SMURF.md,no request replacement
+A-13,A2.1.5.5.3.2,16.2,serviceAgreementRef,T3-2,O,output,N,parent-off,SMURF.md,no request replacement
+A-13,A2.1.5.5.3.2,16.3,comment,T3-2,O,output,N,parent-off,SMURF.md,no request replacement
+A-13,A2.1.5.5.3.2,16.4,spaceUserNode,T3-3,M,output,N,parent-off,SMURF.md,no request replacement
+A-13,A2.1.5.5.3.2,16.5,serviceReqRef,T3-9,M,output,N,parent-off,SMURF.md,no request replacement
+A-13,A2.1.5.5.4.1,17,AbstractOnlineSrvPkg,3.6.6,M,output,Y,field,batch.xml,new online Type 1 only
+A-13,A2.1.5.5.4.2,17.1,sicfRef,T3-20 [7],O,output,Y,field,batch.xml,new online Type 1 only
+A-13,A2.1.5.5.4.2,17.2,trajectoryRef,T3-20 [7],O,output,Y,field,batch.xml,new online Type 1 only
+A-13,A2.1.5.5.5.1,18,OnlineSrvPkgType1,3.6.7,M,output,Y,field,batch.xml,new online Type 1 only
+A-14,A2.1.5.5.5.2,18.1,eventSequenceRef,T3-21 [7],M,output,N,gap,batch.xml,X9-18.1 emitted when set but omission possible
+A-14,A2.1.5.5.6.1,19,AbstractModESeqParm,3.6.8,O,output,N,omitted,SMURF.md,no event override
+A-14,A2.1.5.5.7.1,20,OnlineSrvPkgType1Details,3.6.9,M,output,Y,field,batch.xml,new online Type 1 only
+A-14,A2.1.5.5.7.2,20.1,configProfileRef,T3-22 [7],M,output,Y,field,batch.xml,new online Type 1 only
+A-14,A2.1.5.5.8.1,21,DDORScanPatternDetails,3.6.10,O,output,N,omitted,SMURF.md,no DDOR export
+A-14,A2.1.5.5.8.2,21.1,DDORScanPatternRef,T3-23 [7],M,output,N,parent-off,SMURF.md,no DDOR export
+A-15,A2.1.5.5.9.1,22,AbstractModCProfParm,3.6.11,O,output,N,omitted,SMURF.md,no profile override
+A-15,A2.1.5.5.9.2,22.1,serviceProfileRef,T3-8 [7],M,output,N,parent-off,SMURF.md,no profile override
+A-15,A2.1.5.5.10.1,23,Constraints,3.6.12,O,output,N,partial,batch.xml,basic pass and handover only
+A-16,A2.1.5.6.1.1,24,DeleteSrvPkgReq,3.7.3,O,output,N,omitted,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.1.2,24.1,requestID,T3-2,M,output,N,parent-off,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.1.2,24.2,serviceAgreementRef,T3-2,O,output,N,parent-off,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.1.2,24.3,comment,T3-2,O,output,N,parent-off,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.1.2,24.4,spaceUserNode,T3-3,M,output,N,parent-off,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.1.2,24.5,serviceReqRef,T3-10,M,output,N,parent-off,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.1.2,24.6,deletePending,T3-10,M,output,N,parent-off,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.2.1,25,DeleteSrvPkg,3.7.4,O,output,N,omitted,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.2.2,25.1,requestID,T3-2,M,output,N,parent-off,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.2.2,25.2,serviceAgreementRef,T3-2,O,output,N,parent-off,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.2.2,25.3,comment,T3-2,O,output,N,parent-off,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.2.2,25.4,spaceUserNode,T3-3,M,output,N,parent-off,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.2.2,25.5,serviceReqRef,T3-11,M,output,N,parent-off,SMURF.md,no deletion or package change
+A-16,A2.1.5.6.2.2,25.6,servicePackageRef,T3-11,M,output,N,parent-off,SMURF.md,no deletion or package change
+A-17,A2.1.5.6.3.1,26,ReplaceSrvPkg,3.7.5,O,output,N,omitted,SMURF.md,no deletion or package change
+A-17,A2.1.5.6.3.2,26.1,requestID,T3-2,M,output,N,parent-off,SMURF.md,no deletion or package change
+A-17,A2.1.5.6.3.2,26.2,serviceAgreementRef,T3-2,O,output,N,parent-off,SMURF.md,no deletion or package change
+A-17,A2.1.5.6.3.2,26.3,comment,T3-2,O,output,N,parent-off,SMURF.md,no deletion or package change
+A-17,A2.1.5.6.3.2,26.4,spaceUserNode,T3-3,M,output,N,parent-off,SMURF.md,no deletion or package change
+A-17,A2.1.5.6.3.2,26.5,serviceReqRef,T3-12,M,output,N,parent-off,SMURF.md,no deletion or package change
+A-17,A2.1.5.6.3.2,26.6,servicePackageRef,T3-12,M,output,N,parent-off,SMURF.md,no deletion or package change
+A-17,A2.1.5.6.4.1,27,AbstractOnlineSrvPkg,3.7.6,M,output,N,gap,SMURF.md,X9-27 no deletion or package change
+A-17,A2.1.5.6.4.2,27.1,sicfRef,T3-20 [7],O,output,N,parent-off,SMURF.md,no deletion or package change
+A-17,A2.1.5.6.4.2,27.2,trajectoryRef,T3-20 [7],O,output,N,parent-off,SMURF.md,no deletion or package change
+A-17,A2.1.5.6.5.1,28,OnlineSrvPkgType1,3.7.7,M,output,N,gap,SMURF.md,X9-28 no deletion or package change
+A-18,A2.1.5.6.5.2,28.1,eventSequenceRef,T3-21 [7],M,output,N,parent-off,SMURF.md,no deletion or package change
+A-18,A2.1.5.6.6.1,29,AbstractModESeqParm,3.7.8,O,output,N,omitted,SMURF.md,no deletion or package change
+A-18,A2.1.5.6.7.1,30,OnlineSrvPkgType1Details,3.7.9,M,output,N,gap,SMURF.md,X9-30 no deletion or package change
+A-18,A2.1.5.6.7.2,30.1,configProfileRef,T3-22 [7],M,output,N,parent-off,SMURF.md,no deletion or package change
+A-18,A2.1.5.6.8.1,31,DDORScanPatternDetails,3.7.10,O,output,N,omitted,SMURF.md,no deletion or package change
+A-19,A2.1.5.6.8.2,31.1,DDORScanPatternRef,T3-23 [7],M,output,N,parent-off,SMURF.md,no deletion or package change
+A-19,A2.1.5.6.9.1,32,AbstractModCProfParm,3.7.11,O,output,N,omitted,SMURF.md,no deletion or package change
+A-19,A2.1.5.6.9.2,32.1,serviceProfileRef,T3-8 [7],M,output,N,parent-off,SMURF.md,no deletion or package change
+A-20,A2.1.5.7.1.1,33,SubmissionReq,3.8.3,O,output,N,omitted,SMURF.md,no submission
+A-20,A2.1.5.7.1.2,33.1,requestID,T3-2,M,output,N,parent-off,SMURF.md,no submission
+A-20,A2.1.5.7.1.2,33.2,serviceAgreementRef,T3-2,O,output,N,parent-off,SMURF.md,no submission
+A-20,A2.1.5.7.1.2,33.3,spaceUserNode,T3-14,M,output,N,parent-off,SMURF.md,no submission
+A-20,A2.1.5.7.1.2,33.4,comment,T3-2,O,output,N,parent-off,SMURF.md,no submission
+A-20,A2.1.5.7.2.1,34,AbstractSubmissionWrapper,3.8.4,M,output,N,gap,SMURF.md,X9-34 no submission
+A-20,A2.1.5.7.3.1,35,AbstractEventSeqWrapper,3.8.5,M,output,N,gap,SMURF.md,X9-35 no submission
+A-20,A2.1.5.7.3.2,35.1,eventSequenceID,T3-10 [7],M,output,N,parent-off,SMURF.md,no submission
+A-21,A2.1.5.7.4.1,36,AbstractTrajWrapper,3.8.6,M,output,N,gap,SMURF.md,X9-36 no submission
+A-21,A2.1.5.7.4.2,36.1,trajectoryID,T3-11 [7],M,output,N,parent-off,SMURF.md,no submission
+A-21,A2.1.5.7.5.1,37,OemWrapper,3.8.7,M,output,N,gap,SMURF.md,X9-37 no submission
+A-21,A2.1.5.7.5.2,37.1,trajectoryID,T3-11 [7],M,output,N,parent-off,SMURF.md,no submission
+A-21,A2.1.5.7.6.1,38,OmmWrapper,3.8.8,M,output,N,gap,SMURF.md,X9-38 no submission
+A-21,A2.1.5.7.6.2,38.1,trajectoryID,T3-11 [7],M,output,N,parent-off,SMURF.md,no submission
+A-22,A2.1.5.7.7.1,39,OpmWrapper,3.8.9,M,output,N,gap,SMURF.md,X9-39 no submission
+A-22,A2.1.5.7.7.2,39.1,trajectoryID,T3-11 [7],M,output,N,parent-off,SMURF.md,no submission
+A-22,A2.1.5.7.8.1,40,TleWrapper,3.8.10,M,output,N,gap,SMURF.md,X9-40 no submission
+A-22,A2.1.5.7.8.2,40.1,trajectoryID,T3-11 [7],M,output,N,parent-off,SMURF.md,no submission
+A-22,A2.1.5.7.9.1,41,Tle,3.8.11,M,output,N,gap,SMURF.md,X9-41 no submission
+A-22,A2.1.5.7.9.2,41.1,tleLine0,T3-12 [7],M,output,N,parent-off,SMURF.md,no submission
+A-22,A2.1.5.7.9.2,41.2,tleLine1,T3-13 [7],M,output,N,parent-off,SMURF.md,no submission
+A-22,A2.1.5.7.9.2,41.3,tleLine2,T3-14 [7],M,output,N,parent-off,SMURF.md,no submission
+A-23,A2.1.5.7.10.1,42,OtherTrajWrapper,3.8.12,M,output,N,gap,SMURF.md,X9-42 no submission
+A-23,A2.1.5.7.10.2,42.1,trajectoryID,T3-11 [7],M,output,N,parent-off,SMURF.md,no submission
+A-23,A2.1.5.7.10.2,42.2,trajFormat,T3-15 [7],M,output,N,parent-off,SMURF.md,no submission
+A-23,A2.1.5.7.10.2,42.3,trajData,T3-15 [7],M,output,N,parent-off,SMURF.md,no submission
+A-23,A2.1.5.7.11.1,43,AbstractConfigProfileWrapper,3.8.13,M,output,N,gap,SMURF.md,X9-43 no submission
+A-23,A2.1.5.7.11.2,43.1,configurationProfileID,T3-16 [7],M,output,N,parent-off,SMURF.md,no submission
+A-23,A2.1.5.7.12.1,44,AbstractDDORScanPatternWrapper,3.8.14,M,output,N,gap,SMURF.md,X9-44 no submission
+A-23,A2.1.5.7.12.2,44.1,ddorScanPatternID,T3-17 [7],M,output,N,parent-off,SMURF.md,no submission
+A-24,A2.1.5.7.13.1,45,DDORScanPatternWrapper,3.8.15,M,output,N,gap,SMURF.md,X9-45 no submission
+A-24,A2.1.5.7.13.2,45.1,ddorScanPatternID,T3-17 [7],M,output,N,parent-off,SMURF.md,no submission
+A-24,A2.1.5.7.14.1,46,AbstractSICFWrapper,3.8.16,M,output,N,gap,SMURF.md,X9-46 no submission
+A-24,A2.1.5.7.14.2,46.1,sicfID,T3-18 [7],M,output,N,parent-off,SMURF.md,no submission
+A-24,A2.1.5.7.15.1,47,AsciiSICFWrapper,3.8.17,M,output,N,gap,SMURF.md,X9-47 no submission
+A-24,A2.1.5.7.15.2,47.1,sicfID,T3-18 [7],M,output,N,parent-off,SMURF.md,no submission
+A-24,A2.1.5.7.15.2,47.2,sicfFormat,T3-19 [7],M,output,N,parent-off,SMURF.md,no submission
+A-24,A2.1.5.7.15.2,47.3,sicfData,T3-19 [7],M,output,N,parent-off,SMURF.md,no submission
+A-25,A2.1.5.8.1.1,48,Constraints,3.9.2,M,output,N,gap,batch.xml,X9-48 basic pass and handover only
+A-25,A2.1.5.8.2.1,49,BasicPass,3.9.3,M,output,Y,field,batch.xml,new online Type 1 only
+A-25,A2.1.5.8.2.2,49.1,preferredStartTime,T3-15,M,output,Y,field,batch.xml,new online Type 1 only
+A-25,A2.1.5.8.2.2,49.2,earliestStartTime,T3-15,O,output,Y,field,batch.xml,new online Type 1 only
+A-25,A2.1.5.8.2.2,49.3,latestStartTime,T3-15,O,output,Y,field,batch.xml,new online Type 1 only
+A-25,A2.1.5.8.2.2,49.4,preferredDuration,T3-15,M,output,Y,field,batch.xml,new online Type 1 only
+A-25,A2.1.5.8.2.2,49.5,minimumDuration,T3-15,O,output,Y,field,batch.xml,new online Type 1 only
+A-25,A2.1.5.8.2.2,49.6,maximumDuration,T3-15,O,output,Y,field,batch.xml,new online Type 1 only
+A-26,A2.1.5.8.3.1,50,ApertureSelection,3.9.4,M,output,Y,field,batch.xml,new online Type 1 only
+A-26,A2.1.5.8.3.2,50.1,priority,T3-16,O,output,Y,field,batch.xml,new online Type 1 only
+A-26,A2.1.5.8.4.1,51,ApertureLocation,3.9.5,M,output,N,gap,batch.xml,X9-51 named only
+A-27,A2.1.5.9.1.1,52,ApertureReference,3.9.6,M,output,Y,field,batch.xml,new online Type 1 only
+A-27,A2.1.5.9.1.2,52.1,apertureRef,T3-5 [7],M,output,Y,field,batch.xml,new online Type 1 only
+A-27,A2.1.5.9.1.2,52.2,siteRef,T3-5 [7],M,output,Y,field,batch.xml,new online Type 1 only
+A-27,A2.1.5.9.2.1,53,ApertureCelestialBodyPosition,3.9.7,M,output,N,gap,SMURF.md,X9-53 no position
+A-27,A2.1.5.9.2.2,53.1,celestialBody,T3-6 [7],M,output,N,parent-off,SMURF.md,no position
+A-27,A2.1.5.9.2.2,53.2,celestialBodyLat,T3-6 [7],M,output,N,parent-off,SMURF.md,no position
+A-27,A2.1.5.9.2.2,53.3,celestialBodylong,T3-6 [7],M,output,N,parent-off,SMURF.md,no position
+A-27,A2.1.5.9.2.2,53.4,celestialBodyAltitude,T3-6 [7],O,output,N,parent-off,SMURF.md,no position
+A-27,A2.1.5.9.2.2,53.5,apertureName,T3-6 [7],O,output,N,parent-off,SMURF.md,no position
+A-28,A2.1.5.10.1.1,54,Constraints,3.10.2,M,output,N,gap,batch.xml,X9-54 basic pass and handover only
+A-28,A2.1.5.10.2.1,55,BoundaryConds,3.10.3,O,output,N,omitted,SMURF.md,no boundary conditions
+A-28,A2.1.5.10.2.2,55.1,startTime,T3-17,M,output,N,parent-off,SMURF.md,no boundary conditions
+A-28,A2.1.5.10.2.2,55.2,duration,T3-17,M,output,N,parent-off,SMURF.md,no boundary conditions
+A-28,A2.1.5.10.2.2,55.3,minNumOfPasses,T3-17,O,output,N,parent-off,SMURF.md,no boundary conditions
+A-28,A2.1.5.10.2.2,55.4,maxNumOfPasses,T3-17,O,output,N,parent-off,SMURF.md,no boundary conditions
+A-28,A2.1.5.10.3.1,56,Handover,3.10.4,M,output,Y,field,batch.xml,new online Type 1 only
+A-29,A2.1.5.10.3.2,56.1,maximumHandovers,T3-18,M,output,Y,field,batch.xml,new online Type 1 only
+A-29,A2.1.5.10.3.2,56.2,mimimumOverlap,T3-18,M,output,N,gap,batch.xml,X9-56.2 wire minimumOverlap vs printed mimimumOverlap
+A-29,A2.1.5.10.3.2,56.3,maximumOverlap,T3-18,O,output,Y,field,batch.xml,new online Type 1 only
+A-29,A2.1.5.10.3.2,56.4,minimumSingleDuration,T3-18,O,output,N,partial,batch.xml,wire minimunSingleDuration
+A-29,A2.1.5.10.4.1,57,PassRange,3.10.5,M,output,N,gap,SMURF.md,X9-57 no additional pass constraints
+A-29,A2.1.5.10.4.2,57.1,minRangeDuringPass,T3-19,O,output,N,parent-off,SMURF.md,no additional pass constraints
+A-29,A2.1.5.10.4.2,57.2,maxRangeDuringPass,T3-19,O,output,N,parent-off,SMURF.md,no additional pass constraints
+A-29,A2.1.5.10.5.1,58,PassElevation,3.10.6,M,output,N,gap,SMURF.md,X9-58 no additional pass constraints
+A-29,A2.1.5.10.5.2,58.1,minElevationDuringPass,T3-20,O,output,N,parent-off,SMURF.md,no additional pass constraints
+A-29,A2.1.5.10.5.2,58.2,maxElevationDuringPass,T3-20,O,output,N,parent-off,SMURF.md,no additional pass constraints
+A-30,A2.1.5.10.6.1,59,PassInterval,3.10.7,M,output,N,gap,SMURF.md,X9-59 no additional pass constraints
+A-30,A2.1.5.10.6.2,59.1,minIntBetweenPasses,T3-21,O,output,N,parent-off,SMURF.md,no additional pass constraints
+A-30,A2.1.5.10.6.2,59.2,maxIntBetweenPasses,T3-21,O,output,N,parent-off,SMURF.md,no additional pass constraints
+A-30,A2.1.5.10.7.1,60,PassDuration,3.10.8,M,output,N,gap,SMURF.md,X9-60 no additional pass constraints
+A-30,A2.1.5.10.7.2,60.1,minPassDuration,T3-22,O,output,N,parent-off,SMURF.md,no additional pass constraints
+A-30,A2.1.5.10.7.2,60.2,maxPassDuration,T3-22,O,output,N,parent-off,SMURF.md,no additional pass constraints
+A-30,A2.1.5.10.8.1,61,PassDailyTime,3.10.9,M,output,N,gap,SMURF.md,X9-61 no additional pass constraints
+A-30,A2.1.5.10.8.2,61.1,daysForPasses,T3-23,O,output,N,parent-off,SMURF.md,no additional pass constraints
+A-30,A2.1.5.10.8.2,61.2,earliestPassStart,T3-23,O,output,N,parent-off,SMURF.md,no additional pass constraints
+A-31,A2.1.5.10.8.2,61.3,latestPassStart,T3-23,O,output,N,parent-off,SMURF.md,no additional pass constraints
+A-31,A2.1.5.10.8.2,61.4,earliestPassEnd,T3-23,O,output,N,parent-off,SMURF.md,no additional pass constraints
+A-31,A2.1.5.10.8.2,61.5,latestPassEnd,T3-23,O,output,N,parent-off,SMURF.md,no additional pass constraints

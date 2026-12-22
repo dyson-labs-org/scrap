@@ -62,14 +62,22 @@ Requires the `cddl` tool:
 
 ```bash
 # Install cddl (Rust)
-cargo install cddl
+cargo install cddl --version 0.10.7 --locked
 
 # Validate all examples
 python validate_examples.py --validate
 
-# Validate single file
-cddl scrap.cddl validate examples/capability_token.cbor
+# Compile the schema
+cddl --ci compile-cddl --cddl scrap.cddl
 ```
+
+The validator selects the entry rule for each file. These structural examples
+include placeholder signatures. The bound request embeds the existing signed
+grant but has a placeholder binding signature. Keep the original protected
+bytes when verifying real tokens. For signed grant, local assignment and
+API checks, run `python -B ../test-vectors/verify_profiles.py` with
+`cbor2`, `secp256k1` and the same CDDL tool installed. The [optional ground
+checks](ccsds/README.md) have separate inputs and dependencies.
 
 ### Code Generation
 

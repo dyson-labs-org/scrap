@@ -25,7 +25,9 @@ secp256k1-pubkey = bytes .size 33
 ; secp256k1 ECDSA signature (DER encoded, 70-72 bytes typical)
 ecdsa-signature = bytes .size (70..73)
 
-; Unique identifier for tasks/tokens (UUID or custom format)
+; Grant identifier scoped by authenticated iss. In responses and evidence,
+; task_jti echoes this jti, never an order, logical task or attempt ID.
+; Resolve the issuer from the authenticated assignment (SCRAP §2.7.1).
 jti = tstr .size (1..64)
 
 ; Capability string (hierarchical, colon-separated)
@@ -61,15 +63,17 @@ cap-payload = {
     iss: tstr,                  ; Issuer (operator ID or satellite ID)
     sub: tstr,                  ; Subject (authorized entity)
     aud: tstr,                  ; Audience (target satellite ID)
-    iat: timestamp,             ; Issued at
-    exp: timestamp,             ; Expiration
-    jti: jti,                   ; Unique token ID
+    iat: timestamp,             ; Issued at, inclusive lower bound (§2.7.3)
+    exp: timestamp,             ; Exclusive deadline to start
+    "jti" => jti,                   ; Unique token ID
     cap: [+ capability],        ; Granted capabilities
     ? cns: constraints,         ; Constraints on capabilities
     ? prf: jti,                 ; Parent token JTI (for delegations)
     ? cmd_pub: secp256k1-pubkey ; Authorized command signing key
 }
 
+; scrap-attempt/1 permits exactly one use. No counter is required on wire.
+; Reject extensions granting additional uses even if structurally valid.
 constraints = {
     ? max_area_km2: uint,
     ? max_range_km: float,
@@ -91,9 +95,29 @@ geo-bounds = {
     ? polygon: [[float, float]]  ; GeoJSON-style polygon coordinates
 }
 
+; Intersect [start, end) with [iat, exp) and all ancestors (SCRAP §2.7.3).
 time-window = {
     start: timestamp,
     end: timestamp
+}
+
+; =============================================================================
+; LOCAL ASSIGNMENT (scrap-attempt/1, SCRAP §§2.7, 10.4)
+; =============================================================================
+; Logical index for one attempted task. Not a wire message or signature input.
+; Full authenticated request, lineage, results and claim state stored separately.
+attempt-assignment = {
+    customer: tstr,
+    order_id: tstr,
+    revision: uint,
+    coordinator: tstr,
+    task_id: tstr,
+    attempt_id: tstr,
+    ? predecessor: tstr,
+    deliverable_ids: [* tstr],
+    executor: tstr,
+    iss: tstr,
+    "jti" => jti
 }
 
 ; =============================================================================
@@ -146,7 +170,7 @@ dispute-message = {
     payment_hash: sha256-hash,
     dispute_type: dispute-type,
     evidence: dispute-evidence,
-    timestamp: timestamp,
+    "timestamp" => timestamp,
     customer_sig: ecdsa-signature
 }
 
@@ -281,7 +305,7 @@ isl-scrap-message = {
     sender: tstr,                ; Sender satellite ID
     recipient: tstr,             ; Recipient satellite ID
     sequence: uint,              ; Message sequence number
-    timestamp: timestamp,
+    "timestamp" => timestamp,
     payload: scrap-payload,
     ? hmac: bytes .size 32       ; Optional HMAC for integrity
 }
@@ -333,7 +357,7 @@ lightning-wrapper = {
 
 heartbeat = {
     sender: tstr,
-    timestamp: timestamp,
+    "timestamp" => timestamp,
     ? channel_states: [* channel-state-summary],
     ? pending_htlcs: uint,
     ? queue_depth: uint
@@ -359,7 +383,7 @@ cbba-bid = {
     cost: uint,                  ; Bid cost (internal units)
     estimated_completion: timestamp,
     capabilities_offered: [+ capability],
-    timestamp: timestamp,
+    "timestamp" => timestamp,
     bidder_sig: ecdsa-signature
 }
 
@@ -370,3 +394,88 @@ cbba-assignment = {
     assignment_timestamp: timestamp,
     authority_sig: ecdsa-signature
 }
+
+; =============================================================================
+; OPT-IN EXECUTION CONTEXT (spec/EXECUTION-CONTEXT.md)
+; Distinct entry points. No additions to legacy signed inputs or payload unions.
+; =============================================================================
+
+context-id = tstr .size (1..255)
+context-profile = "scrap-context/1"
+
+execution-context = {
+    profile: context-profile,
+    customer: context-id,
+    order_id: context-id,
+    revision: uint,
+    coordinator: context-id,
+    task_id: context-id,
+    attempt_id: context-id,
+    ? predecessor: context-id,
+    deliverable_ids: [* context-id],
+    issuer: context-id,
+    executor: context-id,
+    input_digest: sha256-hash,
+    operation: capability,
+    recipe_version: context-id,
+    recipient: context-id,
+    limits: { start: timestamp, deadline: timestamp, max_output_bytes: uint },
+    ? configuration: { id: context-id, revision: uint, digest: sha256-hash },
+    ? external_refs: [+ bstr .size (1..255)]
+}
+
+; protected contains exactly one of the three arrays below.
+context-envelope = {
+    protected: bstr,
+    signature: bstr .size (8..72) ; strict DER ECDSA, low S
+}
+
+context-grant = [
+    context-profile, "grant", context_hash: sha256-hash,
+    cap-header, context-claims, parent_hash: (sha256-hash / null)
+]
+
+context-claims = {
+    iss: context-id, sub: context-id, aud: context-id,
+    iat: timestamp, exp: timestamp, "jti" => jti,
+    cap: [capability],
+    ? cns: { ? time_window: time-window, ? max_delegation_depth: uint },
+    ? prf: jti,
+    cmd_pub: secp256k1-pubkey
+}
+
+context-request = [
+    context-profile, "request", context_hash: sha256-hash, grant_hash: sha256-hash
+]
+
+context-receipt = [
+    context-profile, "receipt", context_hash: sha256-hash, request_hash: sha256-hash,
+    attester: context-id, role: ("executor" / "gateway"), started_at: timestamp,
+    outputs: [* [deliverable_id: context-id, digest: sha256-hash, size_bytes: uint]]
+]
+
+; =============================================================================
+; OPT-IN SERVICE MODE (spec/SERVICE-MODES.md)
+; Sign each protected array in a separate context-envelope. All bstr links
+; below carry original complete envelopes, except for explicit hashes.
+; =============================================================================
+
+mode-profile = "scrap-mode/1"
+service-choice = ["execution-only"] /
+                 ["paid", payment_hash: sha256-hash,
+                  payment_amount_msat: 1..18446744073709551615,
+                  htlc_timeout_blocks: 1..4294967295]
+
+mode-selection = [
+    mode-profile, "select", grant_hash: sha256-hash, terms_hash: sha256-hash,
+    choice: service-choice
+]
+mode-confirmation = [
+    mode-profile, "confirm", selection_hash: sha256-hash, request_hash: sha256-hash
+]
+mode-assertion = [
+    mode-profile, "assert", mode_request_hash: sha256-hash, receipt_hash: sha256-hash
+]
+
+mode-request = [grant: bstr, selection: bstr, request: bstr, confirmation: bstr]
+mode-receipt = [receipt: bstr, assertion: bstr]

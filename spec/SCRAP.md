@@ -136,6 +136,9 @@ See [../research/CNC_RESEARCH.md](../research/CNC_RESEARCH.md) §7 "Gap Analysis
 
 ### 1.6 Service Discovery and Token Issuance
 
+The [ground interoperability appendix](CCSDS.md) is optional. Its
+exchange roles are independent of single-use execution and payment.
+
 Service discovery and token issuance occur **before** the on-orbit protocol:
 
 - Operators run internet-accessible **Operator API** endpoints
@@ -241,7 +244,9 @@ interoperability-breaking assumption. By signing and carrying the bytes verbatim
 choices. A verifier MAY decode `protected` into `header`/`payload` afterward for
 inspection, but that decoded view is never an input to signature verification.
 
-This scheme applies only to the capability token. The execution proof and payment
+For the original messages this scheme applies only to the capability token.
+[The optional context profile](EXECUTION-CONTEXT.md) also uses verbatim
+protected bytes with distinct signed arrays. The legacy execution proof and payment
 binding sign explicit byte concatenations (§4.4, §3) and are unaffected.
 
 ### 2.3 Capability Types
@@ -263,6 +268,9 @@ binding sign explicit byte concatenations (§4.4, §3) and are unaffected.
 | | `task:execute:imaging` | Execute imaging tasks |
 
 ### 2.4 Constraint Schema
+
+The following illustrates possible extensions. The multi-task rate limits are
+outside the single-use profile in §2.7. They cannot grant additional uses.
 
 ```json
 {
@@ -293,7 +301,10 @@ binding sign explicit byte concatenations (§4.4, §3) and are unaffected.
 }
 ```
 
-### 2.5 Token ID Generation
+### 2.5 Token ID Generation (TLV)
+
+This section describes the TLV representation only. For the protected CBOR
+encoding (§2.2.1), see §2.7.1. No conversion between the two is implied.
 
 The `token_id` field (TLV type 12) provides replay protection and unique identification.
 It consists of 16 cryptographically random bytes.
@@ -407,7 +418,7 @@ f0 40 <64-byte-signature>            # type=240, len=64, signature
 
 ### 2.6 Priority and Preemption
 
-Capability tokens authorize single tasks. The protocol does **not** specify:
+In §2.7, a grant authorizes at most one attempt at a single task. The protocol does **not** specify:
 
 - Task queue priority ordering
 - Preemption of in-progress tasks
@@ -424,9 +435,140 @@ These are **operator implementation details**:
 
 **Rationale**: Keeping priority/preemption out of the protocol maintains simplicity. Operators know their satellites' capabilities and workloads; they schedule tasks accordingly. If cross-operator priority coordination becomes necessary, it may be added in a future protocol version as an optional capability token field.
 
+### 2.7 Single-use execution profile (`scrap-attempt/1`)
+
+The key words MUST, MUST NOT, SHOULD and MAY in this profile and its rules
+in §§4, 5.3 and 10.4 have the meanings in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119)
+and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) only when capitalized.
+
+Participants MUST agree on the exact profile and its association with each
+grant through authenticated configuration or negotiation before use. If that
+association, an applicable constraint or the required identity mapping cannot
+be verified, decline the request. A peer MUST NOT infer support from a valid
+signature or silently fall back to a different profile.
+
+#### 2.7.1 Identity and ownership
+
+| Identity | Assigned by | Scope and relationship |
+|---|---|---|
+| Grant `(iss, jti)` | Issuer authenticated against its trusted key | `jti` unique for that issuer across key rotation. One execution grant identifies one attempt. |
+| Order `(customer, order_id)` | Customer | Stable across one or more immutable revisions. |
+| `revision` | Customer | Strictly increasing unsigned integer within the order. One revision can contain multiple tasks. |
+| `task_id` | Order's designated coordinator | One logical operation with fixed inputs and terms under one revision. Zero or more attempts. |
+| `attempt_id` | Coordinator | One task, one intended executor and one execution grant. Zero or one actual start. |
+| `deliverable_id` | Coordinator | One expected product of one task. A task may have several products. Each can have multiple candidate results across attempts and at most one customer acceptance. |
+
+The coordinator MUST allocate identifiers unique within its namespace, retain
+that namespace across failover and keep the same task and deliverable IDs
+for replacement attempts. Compare identifiers exactly, without case folding,
+prefix removal or normalization. An output hash identifies content, not the
+expected product. A provider request or planner object is a separate, opaque,
+source-scoped reference. It MUST NOT substitute for any identity above.
+
+A changed order requires a new revision with new task and deliverable IDs,
+even if some inputs are unchanged. Record supersession and retain prior
+history. Executors aware of supersession MUST NOT start new work under
+the old revision. Never relabel a prior result, reuse a grant or infer revocation
+at an offline executor from an order change. Reconcile outstanding effects
+across revisions before authorizing a conflicting operation (§10.4).
+
+In [the CDDL](../schemas/scrap.cddl), `task_jti` in a response, dispute
+or proof refers to the presented grant's `jti`. Resolve the issuer through
+the authenticated request record and require a unique match, including
+the expected executor and payment binding where applicable. A bare
+`task_jti` cannot identify a task or disambiguate two issuers. If another
+record could match the same evidence, hold it for reconciliation.
+
+These are semantic relationships. They add no fields to signed messages.
+Keep authenticated local assignments and compare the complete authorized
+request (§10.4). The legacy binding and proof signatures alone do not
+authenticate these relationships. A deployment requiring portable signed
+context MUST negotiate and verify [scrap-context/1](EXECUTION-CONTEXT.md)
+or decline. The additive profile uses separate signed entry points.
+
+#### 2.7.2 Use accounting
+
+The [Operator API](OPERATOR_API.md) MUST treat omitted `max_tasks` as one
+and reject any explicit value other than integer 1 in this profile. The
+CDDL requires no counter. Reject conflicting extensions, including nested
+multi-use limits. Legacy multi-use arrangements require separate explicit
+agreement and separate replay rules. They MUST NOT be treated as a supply
+of single-use attempts.
+
+One available use becomes zero on the durable claim in §10.4, even before
+execution is confirmed. Failure, expiration after claim, delegation and
+retransmission MUST NOT restore it. `tasks_remaining` reports available
+uses, zero also for expired or revoked authority. Neither this count nor
+an execution count proves that dispatch is safe.
+
+#### 2.7.3 Effective authorization interval
+
+Use nonnegative whole Unix seconds for `iat`, `exp` and both ends of
+`cns.time_window`. Issuance sets `iat` to the actual issue time at this
+precision. Map API `valid_until` to `exp` and `valid_from` (default `iat`)
+to the window start. Encode the window with end `exp` if a later start
+is needed. An earlier requested start cannot override `iat`. Reject
+unrepresentable bounds, including nonintegral API seconds. Do not invent
+a separate `nbf` field.
+
+For the authenticated root through the execution grant, compute the following bounds.
+
+```text
+start    = max(all iat values, all present time_window.start values)
+deadline = min(all exp values, all present time_window.end values)
+```
+
+A missing window adds no bound. Reject incomplete or malformed windows,
+empty or reversed intervals, and invalid delegation (§5.3). The interval
+`[start, deadline)` governs **starting** the operation. Verification,
+queue admission, resource reservation or payment lock cannot freeze it.
+The caller MUST perform a final check immediately before dispatch, after
+all waits. A queued executor MUST also check at actual start. Bound the
+entire possible start time, including resolution, drift, synchronization
+error and dispatch latency. For a closed estimate `[earliest, latest]`,
+require `earliest >= start` and `latest < deadline`. Preserve fractional
+precision. Never round inward on uncertainty or add clock-skew grace.
+Hold if trustworthy bounds cannot be established, including after a clock
+rollback or ambiguous time conversion.
+
+| Grant chain | Possible start (Unix seconds) | Decision |
+|---|---|---|
+| `iat=100, exp=120`, window `[105,110)` | 105 exactly | Allow |
+| Same | 109.999 exactly | Allow |
+| Same | 110 exactly | Deny |
+| Same | 109.998 through 110 | Hold |
+| Parent `[100,110)`, child `[105,110)` | 111 | Deny, parent already expired |
+| Parent `exp=110`, child `exp=120` | 109 | Reject invalid chain |
+
+Separate service terms may limit running time or require a stop. Delivery,
+receipt, customer acceptance, dispute and settlement deadlines are
+independent. Grant expiry alone neither invalidates evidence of an earlier
+authorized start nor extends any other deadline. A later deadline never
+extends authority.
+
+**Implementation boundary.** The current `scrap-core/src/token.rs` validator
+checks `now > exp` when supplied a clock, permits equality, does not enforce
+the window and checks parent attenuation only with a supplied parent.
+The Rust `Constraints` type in `scrap-core/src/types.rs` does not retain
+unknown fields such as `max_tasks` or `max_delegation_depth`. Check the
+original authenticated constraints before any lossy decoding. Reject
+unsupported requirements. Success in that validator is insufficient.
+A caller of a narrower verifier such as that
+proposed in PR #5 MUST enforce the final interval and durable checks and
+decline unsupported features, including delegated grants if unsupported.
+The [computed vectors](../test-vectors/computed.json) retain their original
+signature inputs (use `protected_hex` and `protected_signature_der_hex` for
+§2.2.1). They do not establish current dispatch authority. Run
+`python3 test-vectors/identity/verify.py` for independent decision examples.
+
 ---
 
 ## 3. Payment Layer: Lightning HTLCs
+
+For independently negotiated execution-only or paid operation apply
+[service modes](SERVICE-MODES.md) with §§2.7 and 10.4. Its signed choice
+is mandatory for that agreement. The payment procedures below apply to
+paid flows only. Execution-only requires no Lightning integration.
 
 ### 3.1 Lightning Network Integration
 
@@ -534,6 +676,21 @@ ENDIF
 ## 4. Unified Task-Payment Protocol
 
 ### 4.1 Task Request Message
+
+For `scrap-context/1`, [the context profile §§2–4](EXECUTION-CONTEXT.md)
+defines the normative `context-grant` and `context-request` protected
+arrays. The signed request includes the context digest and the digest of
+the full presented grant. Apply §10.4 and any separate service terms.
+
+When `scrap-mode/1` is selected, [service modes §2](SERVICE-MODES.md)
+defines the complete request and receipt. For execution-only omit all
+invoice, payment and settlement steps throughout §§4.1–4.4 and §12.
+
+The diagrams in §§4.1–4.4 illustrate the exchange. For §2.7, use §2.2.1
+and the CDDL fields, preserving all existing paid request and proof bytes.
+The illustrated `task_id` is a logical label, never a wire `task_jti`.
+TLV/Schnorr examples here and in §§10–12 do not define the CBOR encoding.
+Apply §10.4 before accepting a request or issuing an invoice.
 
 The commanding satellite sends a task request that includes both authorization and payment setup. SCRAP messages are **transport-agnostic**; framing and integrity checks are provided by the transport binding (see §16 Transport Bindings).
 
@@ -647,7 +804,7 @@ The target satellite validates authorization and responds with an invoice:
 |       |         | 1. Token signature (operator pubkey)      |               |
 |       |         | 2. Token not expired                      |               |
 |       |         | 3. aud == self                            |               |
-|       |         | 4. token_id not replayed                  |               |
+|       |         | 4. Check claim (§10.4)                    |               |
 |       |         | 5. Command in cap[]                       |               |
 |       |         | 6. Commander signature (cmd_pub)          |               |
 |       |         | 7. Constraints satisfied                  |               |
@@ -675,7 +832,7 @@ The target satellite validates authorization and responds with an invoice:
 |  PHASE 3: TASK EXECUTION                                                    |
 |  -----------------------                                                    |
 |       |                                                     |               |
-|       |                          Satellite B executes task: |               |
+|       |                          Recheck §2.7.3 then start: |               |
 |       |                          * Slew to target           |               |
 |       |                          * Configure instrument     |               |
 |       |                          * Acquire data             |               |
@@ -724,6 +881,13 @@ The target satellite validates authorization and responds with an invoice:
 ```
 
 ### 4.4 Proof of Execution
+
+For `scrap-context/1`, use `context-receipt` with the context digest,
+complete request digest, attester ID and role, start time and ordered
+product records per [the profile §§3–5](EXECUTION-CONTEXT.md).
+Legacy CBOR `execution-proof` signs the CDDL proof-hash input only.
+Optional output metadata is unsigned. The following diagram illustrates
+an alternative Schnorr design.
 
 ```
 +----------------------------------------------------------------+
@@ -803,7 +967,7 @@ When tasks must route through multiple satellites, each hop creates a delegation
 
 ### 5.2 Delegation Token Structure
 
-Delegation tokens use the same TLV format as root tokens, with additional fields
+In the illustrative TLV exchange, delegation tokens use the same TLV format as root tokens, with additional fields
 for chain verification. The delegating satellite signs the token.
 
 ```
@@ -844,6 +1008,31 @@ link in the chain.
 2. **Constraint Tightening**: Child constraints must be $\geq$ restrictive
 3. **Expiration Inheritance**: Child expiration must be $\leq$ parent
 4. **Maximum Depth**: Root token specifies `max_delegation_depth`
+
+For §2.7 CBOR grants a root MUST be `SAT-CAP` without `prf`, with
+`chn` absent or zero. A child MUST be `SAT-CAP-DEL` with `prf` equal
+to the parent's `jti`, unchanged `aud` and explicit `chn` exactly one
+greater than the parent's depth. The root's signed `cns` extension
+`max_delegation_depth` MUST explicitly permit that depth (positive
+integer, counting links from the root). Absent, zero or unsupported
+permission allows no delegation. Apply any tighter inherited limit.
+Reject an invalid chain even if the leaf signature verifies.
+
+Verify every link, signature, issuer-to-subject transition,
+audience, depth and constraint against trusted policy back to the root.
+Resolve `prf` to exactly one authenticated parent in the chain, including
+its issuer. Reject cycles, missing links, unsupported limits, ambiguous
+references and any expansion of scope, retry budget, fanout or time.
+Each child MUST be issued while its parent is effective, have `exp` no
+later than the parent's `exp` and retain every inherited restriction.
+Omitting a local window cannot remove an ancestor's window.
+
+Delegation transfers the same single use. Ancestors are evidence, not
+additional executable copies. The delegator MUST durably fence prior
+authority before transfer. The executor MUST guard the root and every
+link against competing claims (§10.4). Where exclusive ownership cannot
+be established, including at disconnected replicas, decline delegation.
+A replacement attempt needs fresh authority all the way to the root.
 
 ### 5.4 Multi-Hop Payment
 
@@ -1162,7 +1351,10 @@ class DisputeEvidence:
 
 ### 6.8 Proof Model: Delivery Only
 
-SCRAP proves **delivery**, not **correctness**:
+Distinguish the [attester roles](EXECUTION-CONTEXT.md) for context-bound
+evidence. Each signature authenticates the signer's assertion. An executor
+assertion alone cannot establish receipt, acceptance or settlement. The
+table summarizes claims subject to trust in the named observer.
 
 | Task Type | Proof | What It Proves |
 |-----------|-------|----------------|
@@ -1303,7 +1495,7 @@ Ground stations handle on-chain settlement and watchtower functions, but do NOT 
 | Threat | Mitigation |
 |--------|------------|
 | **Unauthorized command** | Capability token verification |
-| **Replay attack** | Token ID (token_id) in used-token cache |
+| **Replay attack** | Durable issuer-scoped claim (§10.4) |
 | **Man-in-the-middle** | BIP-340 Schnorr signatures on all messages |
 | **Payment theft** | HTLC timeout guarantees refund |
 | **Old state broadcast** | Watchtower penalty transactions |
@@ -1411,6 +1603,9 @@ def schnorr_verify(message_hash: bytes, signature: bytes, pubkey: bytes) -> bool
 
 ### 10.3 Verification Functions
 
+These partial TLV checks do not consume authority or authorize dispatch.
+Apply §§2.7, 5.3 and 10.4 for a single-use execution decision.
+
 ```python
 def verify_capability_token(token: CapabilityToken,
                             target: Satellite) -> bool:
@@ -1427,13 +1622,8 @@ def verify_capability_token(token: CapabilityToken,
         return False
 
     # 3. Check not expired
-    if token.expires_at < get_secure_time():
+    if token.expires_at <= get_secure_time():
         return False
-
-    # 4. Check not replayed (token_id is 16 bytes)
-    if token.token_id in target.used_tokens:
-        return False
-    target.used_tokens.add(token.token_id, token.expires_at)
 
     return True
 
@@ -1492,172 +1682,55 @@ def verify_delegation_chain(token: CapabilityToken,
     return True
 ```
 
-### 10.4 Used-Token Cache Management
+### 10.4 Durable claims and recovery
 
-The `used_tokens` cache prevents replay attacks but must be bounded to prevent memory exhaustion.
+For `scrap-attempt/1`, a volatile used-token cache MAY accelerate lookups.
+Only the durable record determines whether an attempt can start.
 
-#### 10.4.1 Cache Structure
-
-```python
-from dataclasses import dataclass
-from typing import Dict
-import time
-
-@dataclass
-class UsedTokenEntry:
-    token_id: bytes      # 16-byte token identifier
-    expires_at: int      # Token expiration timestamp
-    added_at: int        # When entry was added to cache
-
-class UsedTokenCache:
-    """
-    Bounded cache for used token IDs with automatic expiration.
-
-    Storage requirement: ~100 bytes per entry
-    Default capacity: 10,000 entries = ~1 MB
-    """
-
-    def __init__(self, max_entries: int = 10000):
-        self.entries: Dict[bytes, UsedTokenEntry] = {}
-        self.max_entries = max_entries
-
-    def contains(self, token_id: bytes) -> bool:
-        """Check if token has been used."""
-        if token_id in self.entries:
-            return True
-        return False
-
-    def add(self, token_id: bytes, expires_at: int) -> None:
-        """Add token to used cache."""
-        # Evict expired entries if at capacity
-        if len(self.entries) >= self.max_entries:
-            self._evict_expired()
-
-        # If still at capacity, evict oldest entries
-        if len(self.entries) >= self.max_entries:
-            self._evict_oldest(count=self.max_entries // 10)
-
-        self.entries[token_id] = UsedTokenEntry(
-            token_id=token_id,
-            expires_at=expires_at,
-            added_at=int(time.time())
-        )
-
-    def _evict_expired(self) -> int:
-        """Remove entries for expired tokens. Returns count evicted."""
-        now = int(time.time())
-        expired = [tid for tid, entry in self.entries.items()
-                   if entry.expires_at < now]
-        for tid in expired:
-            del self.entries[tid]
-        return len(expired)
-
-    def _evict_oldest(self, count: int) -> None:
-        """Remove oldest entries by added_at timestamp."""
-        if count >= len(self.entries):
-            self.entries.clear()
-            return
-
-        sorted_entries = sorted(self.entries.items(),
-                                key=lambda x: x[1].added_at)
-        for tid, _ in sorted_entries[:count]:
-            del self.entries[tid]
-```
-
-#### 10.4.2 Eviction Policy
-
-| Trigger | Action |
-|---------|--------|
-| Cache at capacity | Evict all expired entries |
-| Still at capacity after expiry eviction | Evict oldest 10% by `added_at` |
-| Periodic maintenance (every 1 hour) | Evict all expired entries |
-| Satellite reboot | Load persisted cache from NVM |
-
-#### 10.4.3 Persistence Requirements
-
-- Cache MUST be persisted to non-volatile memory on modification
-- Persistence frequency: after every 100 additions or every 5 minutes (whichever first)
-- On reboot: load cache from NVM before accepting any tokens
-- **Critical**: Failure to persist cache enables replay attacks after reboot
-
-#### 10.4.4 Security Considerations
-
-**Attack: Cache exhaustion via expired tokens**
-- Adversary submits many tokens with `exp` far in future
-- Mitigation: Reject tokens with `exp > now + MAX_TOKEN_LIFETIME` (default: 7 days)
-
-**Attack: Replay after cache eviction**
-- Adversary waits for their token to be evicted, then replays
-- Mitigation: Expired entries are evicted first; active tokens survive longer
-- Mitigation: Tokens with `exp` in the past are rejected before cache check
-
-#### 10.4.5 Atomic Verification Order
-
-Token verification MUST follow this exact order to prevent race conditions and ensure atomic replay protection:
-
-```python
-def verify_and_mark_token(token: CapabilityToken, target: Satellite) -> VerifyResult:
-    """
-    Atomically verify token and mark as used.
-
-    CRITICAL: Steps 1-4 (validation) must complete before step 5 (cache add).
-    Otherwise, a valid token could be rejected on retry after partial failure.
-
-    Returns: VerifyResult with status and reason
-    """
-
-    # === PHASE 1: STATELESS VALIDATION (no side effects) ===
-
-    # 1. Structural validation
-    if not token.has_required_fields():
-        return VerifyResult(REJECT, "malformed_token")
-
-    # 2. Time bounds (cheap check before crypto)
-    current_time = get_secure_time()
-
-    if token.expires_at < current_time:
-        return VerifyResult(REJECT, "expired")
-
-    if token.expires_at > current_time + MAX_TOKEN_LIFETIME:
-        return VerifyResult(REJECT, "expiry_too_far")
-
-    if hasattr(token, 'issued_at') and token.issued_at > current_time + CLOCK_SKEW:
-        return VerifyResult(REJECT, "future_issued")
-
-    # 3. Audience validation
-    if token.audience != target.id and token.audience != "*":
-        return VerifyResult(REJECT, "wrong_audience")
-
-    # 4. Signature verification (expensive, do last in stateless phase)
-    token_data = token.serialize_tlv(exclude_signature=True)
-    token_hash = tagged_hash("SCRAP/token/v1", token_data)
-    if not schnorr_verify(token_hash, token.signature, target.operator_pubkey):
-        return VerifyResult(REJECT, "invalid_signature")
-
-    # === PHASE 2: STATEFUL OPERATIONS (atomic with cache) ===
-
-    # 5. Replay check and mark (MUST be atomic)
-    with target.used_tokens.lock:
-        if target.used_tokens.contains(token.token_id):
-            return VerifyResult(REJECT, "replayed")
-
-        # Token is valid - mark as used BEFORE returning success
-        target.used_tokens.add(token.token_id, token.expires_at)
-
-    return VerifyResult(ACCEPT, None)
-```
-
-**Verification Order Rationale:**
-
-| Step | Purpose | Why This Order |
-|------|---------|----------------|
-| 1. Structure | Fast reject malformed | Cheapest check |
-| 2. Time bounds | Reject expired/future | Prevents cache pollution |
-| 3. Audience | Reject wrong target | Quick rejection |
-| 4. Signature | Cryptographic proof | Expensive, do after cheap checks |
-| 5. Replay check+mark | Prevent double-use | MUST be atomic and last |
-
-**Critical Invariant:** The cache addition (step 5b) MUST happen atomically with the cache check (step 5a) and MUST occur before returning success. If these are not atomic, two concurrent verifications of the same token could both pass the check before either marks it used.
+1. **Authenticate and compare.** Verify the caller, original signed bytes,
+   grant chain, intended executor and authority to read the result before
+   disclosing state. Look up both the scoped grant and the scoped attempt.
+   Compare the complete immutable request, including the exact grant and
+   command bytes, assignments, approved inputs, limits, recipient and
+   payment terms. Transport framing may change. Reuse of either key with
+   different content or a different association MUST fail.
+2. **Recover.** An identical retransmission MUST return the recorded
+   outcome or current pending/unknown state, including after restart.
+   Authorized historical lookup can succeed after expiration. It MUST
+   NOT trigger another dispatch, invoice, charge or settlement.
+3. **Claim.** For new work verify all constraints, signatures, authority,
+   time and applicable service and payment preconditions. Invalid requests
+   MUST NOT consume the use. Atomically compare and persist the assignment,
+   request, predecessor, grant chain and pending state before acknowledging
+   acceptance or allowing effects. Serialize competing claims across all
+   replicas, or assign a single exclusive durable owner. A concurrent loser
+   MUST repeat the comparison and recovery checks.
+4. **Start once.** Only the winning worker may proceed. After any required
+   payment lock, durably mark dispatch as possible before the first effect,
+   then perform §2.7.3's final check. On denial, do not dispatch. Persist
+   outcomes and evidence before reporting completion. A crash between
+   possible dispatch and confirmed outcome leaves the result **unknown**.
+   Recover the journal before accepting traffic. Hold on missing, corrupt,
+   full or rolled-back storage. Never evict live claims to admit new work.
+   Keep outcomes through the agreed retry, evidence and dispute periods
+   and unresolved claims through reconciliation. Preserve durable reuse
+   barriers thereafter. An unavailable record cannot justify re-execution.
+5. **Replace deliberately.** A timeout is no proof of failure. For the
+   same task the coordinator MUST retain the predecessor attempt ID,
+   allocate a new attempt and obtain fresh authority for its executor.
+   Only explicitly repeatable work may overlap an uncertain predecessor
+   under an authorized retry policy. Treat unknown repeatability as
+   non-repeatable. For non-repeatable effects, including across revisions,
+   the coordinator MUST reconcile with the executor or authoritative
+   effect record and establish both non-execution and prevention of a
+   later start before redispatch. Otherwise hold. A confirmed effect
+   cannot be repeated as recovery.
+6. **Reconcile late evidence.** Preserve each worker's result under its
+   original attempt. A late success MUST NOT overwrite a replacement,
+   automatically win acceptance or change an accepted deliverable.
+   Serialize the customer's selection per deliverable. Execution evidence,
+   receipt and customer acceptance remain distinct. Apply existing payment
+   and dispute terms separately to each service.
 
 ### 10.5 Satellite Node Requirements
 
@@ -1665,7 +1738,7 @@ def verify_and_mark_token(token: CapabilityToken, target: Satellite) -> VerifyRe
 |-----------|-------------|-------|
 | **CPU** | ARM Cortex-A class | Schnorr, SHA256 |
 | **RAM** | 64 MB minimum | Channel state, token cache |
-| **Storage** | 10 MB | Channels, used token_id cache |
+| **Storage** | 10 MB | Channels and durable claim journal (§10.4) |
 | **RNG** | Hardware TRNG | Key/nonce generation |
 | **Clock** | See timing requirements below | HTLC timeouts |
 
@@ -1701,7 +1774,8 @@ Clock manipulation is a critical attack vector because SCRAP uses Bitcoin timelo
 - **Prevented claims**: Lock funds past true expiration
 - **State desync**: Cause channel disputes
 
-**get_secure_time() Implementation:**
+**Illustrative clock estimate.** This integer estimate alone cannot
+establish the uncertainty interval required by §2.7.3.
 
 ```python
 def get_secure_time() -> int:
@@ -1759,7 +1833,7 @@ MAX_CLOCK_DEVIATION = 60  # Reject sources >60s from median
 1. Fall back to ground NTP + RTC
 2. Increase timeout margins (conservative)
 3. Alert ground station
-4. Continue operation with extended safety margins
+4. Hold dispatch until §2.7.3's time bounds are trustworthy again
 
 For adversarial environments (military/contested operations), see [ADVERSARIAL.md](ADVERSARIAL.md) Section 2 "Clock Security" for multi-source timing architecture and enhanced spoofing detection.
 
@@ -2083,6 +2157,13 @@ For detailed coalition operation scenarios including cross-domain authorization,
 ---
 
 ## 12. Payment-Capability Token Binding
+
+The TLV and Schnorr examples below are illustrative. Existing paid CBOR
+messages use `bound-task-request` and `execution-proof` in the
+[CDDL](../schemas/scrap.cddl). Their payment binding and proof bytes
+remain unchanged. [Context digests](EXECUTION-CONTEXT.md) are separate
+authenticated links. Never substitute one for the payment hash or infer
+a payment exemption from an absent reference.
 
 ### 12.1 Binding Structure
 
@@ -3073,6 +3154,16 @@ cryptographic guarantee against private forks.
 ---
 
 ## 18. Test Vectors
+
+For `scrap-context/1`, use the [exact CBOR producer vectors](../test-vectors/context/vectors.json)
+and [verification instructions](EXECUTION-CONTEXT.md). Existing
+[protected CBOR examples](../test-vectors/computed.json) remain valid.
+The TLV/Schnorr examples below do not encode the context profile.
+
+The [shared execution fixtures](../test-vectors/execution/README.md) publish
+exact inputs, expected categories and caller-owned replay examples for
+legacy paid evidence and the direct service modes. The C adapter calls Rust,
+so agreement demonstrates binding parity only.
 
 Test vectors for interoperability testing. All values in hexadecimal unless noted.
 
