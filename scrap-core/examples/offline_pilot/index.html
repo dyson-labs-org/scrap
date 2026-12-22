@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delta 07 • Offline preview</title>
+<style>
+body{font:1.1rem/1.5 system-ui;background:#f1f4ef;color:#163c34;max-width:56rem;margin:6vh auto;padding:0 4vw}
+h1{font:normal clamp(2rem,5vw,3.75rem)/1.1 Georgia;margin:.25em 0}
+main{display:grid;grid-template-columns:2fr 1fr;align-items:end;gap:1.25rem}
+figure{margin:1rem 0}img{display:block;width:100%;image-rendering:pixelated;margin-bottom:.4rem}
+a{color:#005a78}header{letter-spacing:.13em;font-size:.85rem;font-weight:bold}
+</style>
+<header>SCRAP / GROUND PILOT &nbsp; • &nbsp; DELTA-07 &nbsp; / &nbsp; REVISION 2</header>
+<h1>One preview accepted after a lost return</h1>
+<main>
+<figure><a href="source.bmp"><img alt="Synthetic river flowing through farm fields to the sea" src="source.bmp"></a>Original • 256 × 192</figure>
+<figure><a href="B/preview.bmp"><img alt="Reduced resolution image of the estuary" src="B/preview.bmp"></a>Worker B • 64 × 48</figure>
+</main>
+<p>Worker A lost its return path. Once the coordinator blocked another start on A, the owner released this image and the backup provider approved B. B averaged each 4 × 4 block into one pixel.</p>
+<p>The receiver verified the signed assertion from B and checked the preview bytes. A separate simulated buyer accepted B. After restart, the receiver retained <a href="A/preview.bmp">the late preview from A</a> and ignored its replay.</p>
+<p><a href="trace.json">Inspect both runs</a> · <a href="receiver.json">Before restart</a> · <a href="receiver-136.json">After replay</a></p>
+<small>Synthetic ground-only exercise. No live mission, station handover, spacecraft authority or settlement.</small>
+</html>
