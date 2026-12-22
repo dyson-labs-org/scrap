@@ -25,7 +25,9 @@ secp256k1-pubkey = bytes .size 33
 ; secp256k1 ECDSA signature (DER encoded, 70-72 bytes typical)
 ecdsa-signature = bytes .size (70..73)
 
-; Unique identifier for tasks/tokens (UUID or custom format)
+; Grant identifier scoped by authenticated iss. In responses and evidence,
+; task_jti echoes this jti, never an order, logical task or attempt ID.
+; Resolve the issuer from the authenticated assignment (SCRAP §2.7.1).
 jti = tstr .size (1..64)
 
 ; Capability string (hierarchical, colon-separated)
@@ -61,8 +63,8 @@ cap-payload = {
     iss: tstr,                  ; Issuer (operator ID or satellite ID)
     sub: tstr,                  ; Subject (authorized entity)
     aud: tstr,                  ; Audience (target satellite ID)
-    iat: timestamp,             ; Issued at
-    exp: timestamp,             ; Expiration
+    iat: timestamp,             ; Issued at, inclusive lower bound (§2.7.3)
+    exp: timestamp,             ; Exclusive deadline to start
     jti: jti,                   ; Unique token ID
     cap: [+ capability],        ; Granted capabilities
     ? cns: constraints,         ; Constraints on capabilities
@@ -70,6 +72,8 @@ cap-payload = {
     ? cmd_pub: secp256k1-pubkey ; Authorized command signing key
 }
 
+; scrap-attempt/1 permits exactly one use. No counter is required on wire.
+; Reject extensions granting additional uses even if structurally valid.
 constraints = {
     ? max_area_km2: uint,
     ? max_range_km: float,
@@ -91,9 +95,29 @@ geo-bounds = {
     ? polygon: [[float, float]]  ; GeoJSON-style polygon coordinates
 }
 
+; Intersect [start, end) with [iat, exp) and all ancestors (SCRAP §2.7.3).
 time-window = {
     start: timestamp,
     end: timestamp
+}
+
+; =============================================================================
+; LOCAL ASSIGNMENT (scrap-attempt/1, SCRAP §§2.7, 10.4)
+; =============================================================================
+; Logical index for one attempted task. Not a wire message or signature input.
+; Full authenticated request, lineage, results and claim state stored separately.
+attempt-assignment = {
+    customer: tstr,
+    order_id: tstr,
+    revision: uint,
+    coordinator: tstr,
+    task_id: tstr,
+    attempt_id: tstr,
+    ? predecessor: tstr,
+    deliverable_ids: [* tstr],
+    executor: tstr,
+    iss: tstr,
+    jti: jti
 }
 
 ; =============================================================================

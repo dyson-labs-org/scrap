@@ -1,0 +1,74 @@
+{
+  "profile": "scrap-attempt/1",
+  "time_cases": [
+    {"name":"before iat", "chain":[[100,120]], "now_ms":[99999,99999], "expect":"deny"},
+    {"name":"exact iat", "chain":[[100,120]], "now_ms":[100000,100000], "expect":"allow"},
+    {"name":"exact start", "chain":[[100,120,105,110]], "now_ms":[105000,105000], "expect":"allow"},
+    {"name":"immediately before end", "chain":[[100,120,105,110]], "now_ms":[109999,109999], "expect":"allow"},
+    {"name":"exact end", "chain":[[100,120,105,110]], "now_ms":[110000,110000], "expect":"deny"},
+    {"name":"clock straddles start", "chain":[[100,120,105,110]], "now_ms":[104999,105001], "expect":"hold"},
+    {"name":"clock reaches end", "chain":[[100,120,105,110]], "now_ms":[109998,110000], "expect":"hold"},
+    {"name":"lost clock", "chain":[[100,120]], "now_ms":null, "expect":"hold"},
+    {"name":"admission passed but dispatch at exp", "chain":[[100,120]], "admit_ms":[105000,105000], "now_ms":[120000,120000], "expect":"deny"},
+    {"name":"expired parent", "chain":[[100,110],[105,110]], "now_ms":[111000,111000], "expect":"deny"},
+    {"name":"child outlives parent", "chain":[[100,110],[105,120]], "now_ms":[109000,109000], "expect":"invalid"},
+    {"name":"delegated after window", "chain":[[100,120,105,110],[111,119]], "now_ms":[112000,112000], "expect":"invalid"},
+    {"name":"inherited end", "chain":[[100,120,105,110],[106,120]], "now_ms":[110000,110000], "expect":"deny"},
+    {"name":"valid delegation", "chain":[[100,120,105,110],[106,120]], "now_ms":[106000,109999], "expect":"allow"},
+    {"name":"empty intersection", "chain":[[100,120,120,130]], "now_ms":[120000,120000], "expect":"invalid"},
+    {"name":"fractional bound", "chain":[[100,120.1]], "now_ms":[119000,119000], "expect":"invalid"}
+  ],
+  "scenarios": [
+    {
+      "name":"durable recovery and conflicts",
+      "steps":[
+        ["submit", {"max_tasks":2}, "invalid"],
+        ["tasks_remaining", {}, 1],
+        ["submit", {"max_tasks":1}, "dispatch"],
+        ["tasks_remaining", {}, 0],
+        ["tasks_remaining", {"iss":"alternate"}, 1],
+        ["restart", {}, "restored"],
+        ["tasks_remaining", {}, 0],
+        ["submit", {"max_tasks":1}, "pending"],
+        ["result", {"attempt_id":"a", "result":"success"}, "recorded"],
+        ["restart", {}, "restored"],
+        ["submit", {"max_tasks":1}, "success"],
+        ["submit", {"max_tasks":1,"command":"changed"}, "conflict"],
+        ["submit", {"max_tasks":1,"jti":"fresh"}, "conflict"],
+        ["submit", {"max_tasks":1,"attempt_id":"b","predecessor":"a"}, "conflict"]
+      ],
+      "dispatches":["a"]
+    },
+    {
+      "name":"late success and authorized repeatable failover",
+      "steps":[
+        ["submit", {"repeatable":true}, "dispatch"],
+        ["result", {"attempt_id":"a","result":"unknown"}, "recorded"],
+        ["submit", {"repeatable":true,"executor":"backup","iss":"alternate","attempt_id":"b"}, "missing predecessor"],
+        ["submit", {"repeatable":true,"executor":"backup","iss":"alternate","attempt_id":"b","predecessor":"a"}, "dispatch"],
+        ["result", {"attempt_id":"b","result":"success"}, "recorded"],
+        ["accept", {"attempt_id":"b"}, "accepted"],
+        ["result", {"attempt_id":"a","result":"success"}, "recorded"],
+        ["accept", {"attempt_id":"a"}, "already accepted"],
+        ["submit", {"repeatable":true}, "success"]
+      ],
+      "dispatches":["a","b"], "accepted":{"d":"b"}
+    },
+    {
+      "name":"unknown command and revised order",
+      "steps":[
+        ["submit", {}, "dispatch"],
+        ["result", {"attempt_id":"a","result":"unknown"}, "recorded"],
+        ["restart", {}, "restored"],
+        ["submit", {"attempt_id":"b","predecessor":"a","jti":"new"}, "hold"],
+        ["submit", {"attempt_id":"c","jti":"next","revision":2,"task_id":"t2","deliverable_id":"d2"}, "hold"],
+        ["result", {"attempt_id":"a","result":"fenced-unexecuted"}, "recorded"],
+        ["submit", {"attempt_id":"c","jti":"next","revision":2}, "conflict"],
+        ["submit", {"attempt_id":"c","jti":"next","revision":2,"task_id":"t2","deliverable_id":"d2"}, "dispatch"],
+        ["submit", {"attempt_id":"b","jti":"new","predecessor":"a"}, "superseded"],
+        ["submit", {}, "fenced-unexecuted"]
+      ],
+      "dispatches":["a","c"]
+    }
+  ]
+}
