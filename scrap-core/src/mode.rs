@@ -397,7 +397,7 @@ impl<'a> AdmittedRequest<'a> {
         }
         Ok(Dispatch {
             request: self.request,
-            earliest,
+            earliest: earliest.max(self.earliest),
             latest,
         })
     }

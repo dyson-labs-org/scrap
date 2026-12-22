@@ -392,6 +392,14 @@ fn dispatch_rechecks_closed_bounds_and_recovery_uses_retained_evidence() {
         dispatch(sec(109), sec(109)).unwrap_err(),
         Error::Context(UncertainTime)
     );
+    // A wider dispatch estimate cannot move the actual start before admission.
+    let sign = |at| {
+        dispatch(sec(109), sec(111))
+            .unwrap()
+            .sign_receipt(at, PRODUCTS, &signer(3))
+    };
+    assert_eq!(sign(109).err(), Some(Error::Context(UncertainTime)));
+    assert_eq!(sign(110).unwrap().wire(), v);
     assert_eq!(
         dispatch(sec(111), sec(112))
             .unwrap()
