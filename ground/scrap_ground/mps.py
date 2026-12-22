@@ -29,7 +29,7 @@ def _require(condition, reason: str) -> None:
 
 
 def _text(value: str) -> str:
-    _require(isinstance(value, str) and value.strip(), "expected nonempty string")
+    _require(type(value) is str and value.strip(), "expected nonempty string")
     return value
 
 
@@ -47,10 +47,10 @@ class ObjectRef:
         return self.domain, self.area, self.kind, self.key
 
     def __post_init__(self):
-        _require(isinstance(self.domain, tuple) and self.domain, "missing domain")
+        _require(type(self.domain) is tuple and self.domain, "missing domain")
         for field in (*self.domain, self.kind, self.key):
             _text(field)
-        _require(self.area == "MPS", "unknown object area")
+        _require(_text(self.area) == "MPS", "unknown object area")
         _require(
             type(self.version) is int and 1 <= self.version <= 0xFFFFFFFF,
             "expected concrete object version",
@@ -76,7 +76,7 @@ class Catalog:
 
     def check(self, ref: ObjectRef, kind: str) -> ObjectRef:
         _require(
-            isinstance(ref, ObjectRef) and ref.kind == kind and ref in self.known,
+            type(ref) is ObjectRef and ref.kind == kind and ref in self.known,
             f"unresolved {kind}",
         )
         return ref
@@ -137,9 +137,15 @@ def export_request(
     catalog: Catalog,
 ) -> Validated:
     validator = _validator(directory, agreement, catalog, Family.REQUEST, Role.PRODUCER)
-    _require(request.critical_constraints == (), "unmapped critical constraints")
+    # Structural subtypes can carry mandatory fields the wire mapping would drop.
+    _require(type(request) is Request, "unsupported request shape")
     _require(
-        isinstance(request.activities, tuple) and request.activities,
+        type(request.critical_constraints) is tuple
+        and not request.critical_constraints,
+        "unmapped critical constraints",
+    )
+    _require(
+        type(request.activities) is tuple and request.activities,
         "missing activities",
     )
     root = etree.Element(
@@ -154,7 +160,7 @@ def export_request(
     _field(body, "planningPeriod", request.planning_period)
     validity = request.validity
     if validity is not None:
-        _require(isinstance(validity, Interval), "invalid validity window")
+        _require(type(validity) is Interval, "invalid validity window")
         window = etree.SubElement(
             etree.SubElement(body, "validityTimeList"), "validityTime"
         )
@@ -182,7 +188,7 @@ def export_request(
         activities = etree.SubElement(group, "activityList")
     for item in request.activities:
         _require(
-            isinstance(item, Activity) and isinstance(item.arguments, tuple),
+            type(item) is Activity and type(item.arguments) is tuple,
             "invalid activity",
         )
         node = etree.SubElement(
@@ -197,7 +203,7 @@ def export_request(
             specs = etree.SubElement(node, "argSpecList")
             seen = set()
             for pair in item.arguments:
-                _require(isinstance(pair, tuple) and len(pair) == 2, "invalid argument")
+                _require(type(pair) is tuple and len(pair) == 2, "invalid argument")
                 name, value = pair
                 _require(_text(name) not in seen, "duplicate argument")
                 seen.add(name)

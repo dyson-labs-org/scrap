@@ -1,7 +1,7 @@
 import os
 import unittest
 from copy import deepcopy
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 
@@ -162,6 +162,43 @@ class FileTests(unittest.TestCase):
             b"<tolerance>PT0S",
         ):
             self.assertIn(value, raw)
+
+    def test_request_extensions_cannot_disappear(self):
+        @dataclass(frozen=True)
+        class GeometricActivity(Activity):
+            required_elevation: int = 30
+
+        @dataclass(frozen=True)
+        class ExclusiveRequest(Request):
+            exclusive: bool = True
+
+        @dataclass(frozen=True)
+        class LimitedWindow(Interval):
+            maximum_duration: int = 1
+
+        class ExtendedTuple(tuple):
+            required_order = "sequential"
+
+        class UnitValue(str):
+            unit = "px"
+
+        for request in (
+            ExclusiveRequest(**vars(REQUEST)),
+            replace(REQUEST, activities=(GeometricActivity(**vars(ACTIVITY)),)),
+            replace(REQUEST, validity=LimitedWindow(**vars(VALIDITY))),
+            replace(REQUEST, activities=ExtendedTuple(REQUEST.activities)),
+            replace(REQUEST, critical_constraints=ExtendedTuple()),
+        ):
+            with self.subTest(request=request):
+                self.rejects(Code.HOLD, send, request)
+        for args in (
+            ExtendedTuple(ACTIVITY.arguments),
+            (ExtendedTuple(ACTIVITY.arguments[0]),),
+            (("scale", UnitValue("2")),),
+        ):
+            with self.subTest(args=args):
+                item = replace(ACTIVITY, arguments=args)
+                self.rejects(Code.HOLD, send, replace(REQUEST, activities=(item,)))
 
     def test_unrepresentable_request(self):
         for params in (

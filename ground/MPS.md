@@ -39,7 +39,9 @@ or evaluate mission-specific argument ranges.
   cadence. It uses one ActivityNode with TemporalRepetition starting at the
   validity start, absolute spacing and zero tolerance (§§4.5.5.3.2, 4.6.9.4.1).
   A one-off omits repetition. Supply all unrepresented critical requirements
-  in `critical_constraints` to stop export. Never discard constraints or
+  in `critical_constraints` to stop export. Use the exact request, activity,
+  reference, interval, tuple and scalar types. Subclasses may carry additional
+  requirements and are held instead of being flattened. Never discard constraints or
   substitute a grant deadline for a planning boundary.
 - **F.2** supply the expected `user_reference` from the scoped request index
   or an explicit ICD mapping. Keep the planner's RequestInstance and version
