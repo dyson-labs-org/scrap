@@ -87,8 +87,11 @@ portable signed context (#8).
 **Request output.** Under 902.9 §§3.2.4–3.2.5 and 3.6.2–3.6.5 the requester
 assigns `requestID` for the request and, for a new online service package,
 a `serviceReqID` unique within
-`(serviceAgreementRef, spaceUserNode)`. This subset requires the agreement
-reference explicitly. Retain both IDs, the spacecraft alias and selected
+`(serviceAgreementRef, spaceUserNode)`. Require the agreement reference
+explicitly by default. The [SMURF exporter](../ground/SMURF.md) MAY omit it
+only under an authenticated ICD that selects omission and binds the exchange
+unambiguously to one agreement. Reject any conflicting reference. Retain
+the agreement, both IDs, the spacecraft alias and selected
 configuration, aperture and pass constraints. A replacement requires explicit
 support and links via `serviceReqRef` to the prior service request. A station
 handover is **forbidden** when `handover` is absent (902.9 §3.10.4.1).

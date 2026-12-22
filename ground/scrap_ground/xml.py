@@ -187,10 +187,12 @@ def _check_context(root: etree._Element, agreement: Agreement) -> None:
             requests = root.findall(f"{{{CSSM}}}newOnlineSrvPkgReq")
             if not requests or len(requests) != len(root) - 1:
                 raise GroundError(Code.PROFILE, "only new online requests supported")
-            if any(
-                row.get("serviceAgreementRef") != scope.agreement for row in requests
-            ):
-                raise GroundError(Code.SOURCE, "agreement mismatch")
+            for row in requests:
+                ref = row.get("serviceAgreementRef")
+                if ref is None and agreement.omit_smurf_agreement_ref is True:
+                    continue
+                if ref != scope.agreement:
+                    raise GroundError(Code.SOURCE, "agreement mismatch")
         case Family.SPDF:
             header = root.find(f"{{{CSSM}}}servicePkgHeader")
             if header.get("servicePkgUsage") != (
