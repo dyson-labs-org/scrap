@@ -1,5 +1,6 @@
 import os
 import unittest
+from copy import deepcopy
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
@@ -301,6 +302,46 @@ class FileTests(unittest.TestCase):
             ).activities,
             result.activities,
         )
+
+    def test_one_current_version_per_activity(self):
+        root = etree.fromstring(FULL)
+        first = root.find(".//plannedActivity")
+        second = deepcopy(first)
+        first.getparent().append(second)
+        second.find("identity/version").text = "3"
+        self.rejects(Code.HOLD, plan, etree.tostring(root))
+        second.find("identity/domainList/domain").text = "other"
+        self.assertEqual(len(plan(etree.tostring(root)).activities), 2)
+
+    def test_revision_matches_current_by_key_and_version(self):
+        wrong = FULL.replace(ITEM, object_xml("activity-A", 1, "ActivityInstance"))
+        self.rejects(Code.HOLD, plan, wrong)
+        self.rejects(Code.HOLD, plan, wrong.replace(b"MODIFIED", b"DELETED"))
+        removed = wrong.replace(b"MODIFIED", b"DELETED").replace(ITEMS, b"<items/>")
+        self.assertEqual(plan(removed).activities, ())
+
+    def test_duplicate_changes_per_baseline(self):
+        for tag in ("itemRevision", "revision"):
+            for status in ("MODIFIED", "NEW"):
+                with self.subTest(tag=tag, status=status):
+                    root = etree.fromstring(FULL)
+                    first = root.find(".//" + tag)
+                    second = deepcopy(first)
+                    first.getparent().append(second)
+                    second.find(".//revisionStatus").text = status
+                    self.rejects(Code.HOLD, plan, etree.tostring(root))
+
+    def test_distinct_revision_baselines(self):
+        other = replace(PRIOR, key="different")
+        catalog = replace(CATALOG, known=CATALOG.known | {other})
+        root = etree.fromstring(FULL)
+        first = root.find(".//revision")
+        second = deepcopy(first)
+        first.getparent().append(second)
+        second.find("revisedPlan/key").text = other.key
+        second.find(".//revisionStatus").text = "NEW"
+        result = plan(etree.tostring(root), catalog)
+        self.assertEqual([r.revised_plan for r in result.revisions], [PRIOR, other])
 
     def test_unresolved_or_unsupported_plan(self):
         for raw in (

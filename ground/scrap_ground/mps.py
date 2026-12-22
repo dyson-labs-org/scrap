@@ -41,6 +41,11 @@ class ObjectRef:
     version: int
     area: str = "MPS"
 
+    @property
+    def logical_key(self):
+        """Object scope and key independent of version (§7.3.2.4)."""
+        return self.domain, self.area, self.kind, self.key
+
     def __post_init__(self):
         _require(isinstance(self.domain, tuple) and self.domain, "missing domain")
         for field in (*self.domain, self.kind, self.key):
@@ -255,8 +260,7 @@ class _Reader:
             pins = [
                 ref
                 for ref in self.catalog.latest
-                if (ref.domain, ref.area, ref.kind, ref.key)
-                == (domain, area, kind, key)
+                if ref.logical_key == (domain, area, kind, key)
             ]
             _require(len(pins) == 1, "unresolved or ambiguous latest")
             self.resolutions.append(pins[0])
@@ -508,7 +512,7 @@ def import_plan(
             reader.ref(body.find("precursorPlan"), "Plan"), "Plan"
         )
         _require(precursor != identity, "self precursor")
-        if (precursor.domain, precursor.key) == (identity.domain, identity.key):
+        if precursor.logical_key == identity.logical_key:
             _require(
                 precursor.version + 1 == identity.version,
                 "plan version gap or reversal",
@@ -525,7 +529,7 @@ def import_plan(
         _activity(reader, item)
         for item in body.findall("items/plannedActivityList/plannedActivity")
     )
-    current = {activity.identity for activity in activities}
+    current = {a.identity.logical_key: a.identity for a in activities}
     _require(len(current) == len(activities), "duplicate activity")
     for activity in activities:
         _require(
@@ -533,11 +537,16 @@ def import_plan(
             and activity.end.planned.ns > period[0].planned.ns,
             "activity outside plan period",
         )
+    changed = set()
     for revision in revisions:
         for item, status in revision.changes:
+            change = (revision.revised_plan, item.logical_key)
+            _require(change not in changed, "duplicate activity revision")
+            changed.add(change)
+            present = current.get(item.logical_key)
             _require(
-                status != "UNDEFINED"
-                and (item in current) == (status in ("NEW", "MODIFIED")),
+                (status == "DELETED" and present is None)
+                or (status in ("NEW", "MODIFIED") and present == item),
                 "inconsistent activity revision",
             )
     return Plan(

@@ -50,8 +50,12 @@ or evaluate mission-specific argument ranges.
   separate plan resolution. No status proves execution.
 - **F.3** accepts full plans, including empty plans. Retain alternate flag,
   precursor and ordered revision entries (§4.5.6). A same-key precursor
-  must immediately precede the new version. Verify membership of changed
-  activities and absence of deleted identities. Confirm revision chronology
+  must immediately precede the new version. This subset accepts one
+  activity per logical key (domain, area, type, key) in a full plan and
+  one change per such key per concrete revised plan, even across revision
+  entries (§§7.3.2.4, 4.5.6.4.1). Comparisons with distinct baselines remain
+  independent. NEW and MODIFIED require exact current versions. DELETED
+  requires the absence of every version of the activity. Confirm revision chronology
   against the retained history before applying updates. ActivityInstance
   sources must explicitly name MPS RequestInstance. Provision these,
   definitions, and predecessor plans in the catalog, including for standalone
