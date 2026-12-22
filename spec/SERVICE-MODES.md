@@ -146,5 +146,48 @@ checks provisioned examples, without a network or payment library.
 | Paid compatibility | §§2–3 | Paid W and V, missing or changed payment, downgrade, existing paid vectors and CBOR examples, structural dispute and fee checks |
 | Settlement boundary | §3 | Missing evidence and scheduling-only cases |
 
-These are contract checks. Runtime enforcement belongs to #19. No
-live funding, dispute resolution or settlement is exercised.
+## 5. Rust implementation and pilot example
+
+With the locked Cargo dependencies cached, run from the repository root.
+
+```sh
+cargo run --offline --locked -p scrap-core --no-default-features --example execution_only
+cargo test --offline --locked -p scrap-core --no-default-features
+```
+
+The [standalone example](../scrap-core/examples/execution_only.rs) uses
+public test keys, a simulated clock and fixed preview bytes. It checks
+the signed exchange at 110, rejects new work at 120 and verifies retained
+evidence after expiry. It needs no C binding, network, payment provider,
+spacecraft, ground adapter or external schema. The host program uses
+`std`. The [mode module](../scrap-core/src/mode.rs) needs only core and
+allocation with the existing Rust dependencies.
+
+The [Rust tests](../scrap-core/tests/mode.rs) reproduce both signed
+exchanges and exercise the generator's negative cases, including freshly
+signed substitutions. The settlement checks model §3 with assumed
+authentic observations. The example and tests exercise no live funding,
+dispute resolution, fee collection or payment release.
+
+### Caller responsibilities
+
+1. Load the independently authenticated `Agreement`, assignment and
+   keys for every endpoint. Validate the complete original policy before
+   converting it to typed inputs. Keep malformed or unknown required
+   fields from being dropped during conversion. `Agreement::bind` checks
+   the required profile set, support for the chosen mode, nonempty terms
+   and context prerequisites. It cannot determine the meaning of T.
+   Route by the retained agreement even if a peer supplies bare Q.
+2. Keep all bindings immutable and retain C, W and V verbatim. Each
+   envelope has the context implementation's 16 KiB limit. Reserve
+   capacity for the wrapper too. `verify_historical_request` authenticates
+   W for recovery and receipt review without granting dispatch rights.
+   Supply independent admission and start evidence and actual products.
+3. Use `verify_request` for new work. Apply [SCRAP §10.4](SCRAP.md#104-durable-claims-and-recovery)
+   including current authority, exclusive durable ownership, predecessor
+   reconciliation and possible-dispatch recording. Only the fenced winner
+   calls `check_dispatch` immediately before starting. For paid work a
+   trusted `FundingVerifier` must check funding and remaining HTLC time for
+   that exact W and terms. Execution-only skips this callback. Retain the
+   actual start and outcome before reporting. The library supplies no
+   clock, journal, fencing mechanism or commercial policy.
