@@ -43,6 +43,7 @@ extern crate alloc;
 pub mod types;
 pub mod crypto;
 pub mod cbor;
+pub mod context;
 pub mod token;
 pub mod error;
 
