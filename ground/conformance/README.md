@@ -74,6 +74,9 @@ describe exclusions. Only executable observations support Y.
   How must replacements reference prior service IDs, and can distinct
   operations coexist in a batch? Record answers before making a selection.
   The normalized replacement model supplies no replacement wire support.
+- SMURF 20.1 and SPDF 11.1 name `configProfileRef`. Both wire
+  formats use `configurationProfileRef`. SPDF 12 and 12.1 map to
+  `ddorScanPatternDetails` and `ddorScanPatternRef`.
 - A-14 item 18.1 is M despite accepted omission. A-27 item 53 is M
   outside our named-only representation. A-29 item 56.2 prints
   `mimimumOverlap` while the wire uses `minimumOverlap`. Item 56.4 and
@@ -162,8 +165,9 @@ These checks detect drift, not malicious replacement of the review record.
   The kit also reruns the three mandatory omission probes above.
 - **Binding parity** is separate. Run `python3 -B test-vectors/execution/check.py`
   and `python3 -B scrap-ffi/tests/check_profiles.py` following [#21](../../test-vectors/execution/README.md).
-  The 59 comparisons, five application outcomes and 23 earlier comparisons
-  share Rust code. The [#14 pilot](../../scrap-core/examples/offline_pilot/README.md)
+  The 59 Rust/C comparisons and 23 earlier comparisons share Rust code.
+  The Python harness separately checks five application outcomes.
+  The [#14 pilot](../../scrap-core/examples/offline_pilot/README.md)
   separately simulated two permission denials, distinct receipts, identical
   preview bytes and one acceptance after restart. No live mission, payment
   or independent CCSDS endpoint participated.
