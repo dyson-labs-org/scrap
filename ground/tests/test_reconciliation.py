@@ -4,6 +4,7 @@ import sqlite3
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
@@ -639,7 +640,7 @@ class Recovery(Case):
         self.db.order(TASK)
         p = proof()
         self.db.approve(p.assignment)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute(
                 "CREATE TRIGGER fault BEFORE INSERT ON history BEGIN SELECT RAISE(ABORT,'full'); END"
             )
