@@ -26,7 +26,8 @@ release condition or exemption from payment. They do not by themselves
 complete an executable service contract. Require separate enforceable
 service terms before work, including all applicable payment preconditions.
 Decline a combination whose terms cannot be authenticated and associated
-unambiguously with this attempt. Mode negotiation belongs to #9.
+unambiguously with this attempt. For [scrap-mode/1](SERVICE-MODES.md), enforce its
+additional authenticated envelopes around the unchanged context exchange.
 
 ## 2. Approved context
 

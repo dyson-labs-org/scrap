@@ -453,3 +453,29 @@ context-receipt = [
     attester: context-id, role: ("executor" / "gateway"), started_at: timestamp,
     outputs: [* [deliverable_id: context-id, digest: sha256-hash, size_bytes: uint]]
 ]
+
+; =============================================================================
+; OPT-IN SERVICE MODE (spec/SERVICE-MODES.md)
+; Sign each protected array in a separate context-envelope. All bstr links
+; below carry original complete envelopes, except for explicit hashes.
+; =============================================================================
+
+mode-profile = "scrap-mode/1"
+service-choice = ["execution-only"] /
+                 ["paid", payment_hash: sha256-hash,
+                  payment_amount_msat: 1..18446744073709551615,
+                  htlc_timeout_blocks: 1..4294967295]
+
+mode-selection = [
+    mode-profile, "select", grant_hash: sha256-hash, terms_hash: sha256-hash,
+    choice: service-choice
+]
+mode-confirmation = [
+    mode-profile, "confirm", selection_hash: sha256-hash, request_hash: sha256-hash
+]
+mode-assertion = [
+    mode-profile, "assert", mode_request_hash: sha256-hash, receipt_hash: sha256-hash
+]
+
+mode-request = [grant: bstr, selection: bstr, request: bstr, confirmation: bstr]
+mode-receipt = [receipt: bstr, assertion: bstr]
