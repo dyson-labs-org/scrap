@@ -7,6 +7,8 @@ XSD validation with a custom resolver. The Rust workspace, embedded
 verifier and satellite transport have no dependency on this directory.
 
 See the [acceptance evidence](VALIDATION.md) for scope and limitations.
+For the complete tagged example set, cross-record checks and CI command,
+follow [Offline CCSDS regression](REGRESSION.md).
 
 ## Reproduce locally
 
