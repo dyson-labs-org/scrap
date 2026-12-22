@@ -1,0 +1,511 @@
+{
+  "execution-only": {
+    "job": "ground",
+    "terms": "707265766965772073657276696365207631",
+    "request": "84590163a26970726f746563746564590103866f73637261702d636f6e746578742f31656772616e7458200b4a1ecf90e0585e0fdba13c63ba94dcf4fb704d94cb9ad5f137dfb31faa45b2a363616c676645533235364b63656e636443424f5263747970675341542d434150a96361756466776f726b65726363617081747461736b3a657865637574653a7072657669657763636e73a16b74696d655f77696e646f77a263656e641878657374617274186963657870187863696174186463697373686f70657261746f72636a74696c6772616e742d67726f756e646373756268637573746f6d657267636d645f707562582102c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5f6697369676e61747572655846304402207fb19cfda166c4496609b4d306db186ad8b3ec9a7a620368af81a5999eef776102206568fc842643a45b8d38001e20ab48dd009272f4fc84751fc139b16fcdff46a358c9a26970726f7465637465645869856c73637261702d6d6f64652f316673656c65637458205eb7abc648ab38e10cf3bda6f29cd4e43c506b242dd40c9260d12f12502bc21c5820d790ea12b51d16dc68f9e02433bdb64c5776ac115b060e11159bff393da067b2816e657865637574696f6e2d6f6e6c79697369676e617475726558473045022100c65b1162ff6f60144d622dfae988eba5696c52b2c15606a40a703efab5c04566022048fbddf84c46c5e3c0a15505e5d1d3bc75dc0a5e70182a74cba37f518459446158bca26970726f746563746564585d846f73637261702d636f6e746578742f31677265717565737458200b4a1ecf90e0585e0fdba13c63ba94dcf4fb704d94cb9ad5f137dfb31faa45b258205eb7abc648ab38e10cf3bda6f29cd4e43c506b242dd40c9260d12f12502bc21c697369676e617475726558463044022015090e0d9bc14f87d53c533cd1ae25ebaad8fbc09169046f85d47890f8b948b402200ae33ac85769d361cc01681fe86ec0793954b58973a3e9cfa6b86815ab2d88dc58b9a26970726f746563746564585a846c73637261702d6d6f64652f3167636f6e6669726d58206ac5b5fc6591a9f25a31567795146f8a07471b37d723de26c6923de47b18199f5820280131cf0c391b5802cd1b6233db4d897da346ccad45d81623c33e8af3491d2b697369676e61747572655846304402207bf78869f7f5b7128655c3c534b45f6f52af5d39a21127cd579268c0f8c9c65702202deca8d8e79530d55c2f2f8ed5c7e80194a851857c7025a67893bc55996b7e80",
+    "receipt": "8258f9a26970726f746563746564589a886f73637261702d636f6e746578742f31677265636569707458200b4a1ecf90e0585e0fdba13c63ba94dcf4fb704d94cb9ad5f137dfb31faa45b25820280131cf0c391b5802cd1b6233db4d897da346ccad45d81623c33e8af3491d2b66776f726b6572686578656375746f72186e818365696d616765582047e403f8a49beeecfc491cd9285b0d99335722a852b008b84f1649c4e1f015df0d697369676e61747572655846304402204a729855526da59d3a229f852d02e318149c1e7bc20655d120e3b5ebf5a4a5d7022063fd6b855a825a8ec341f24421c431962aeab3f72d1e8a4d0c5073b7f9999a7058b8a26970726f7465637465645859846c73637261702d6d6f64652f31666173736572745820043a07ecf128bb70fa0e744166e0e1030c9fe954c8896740a2e74b0ba8ab29f75820715bec5be988eab7f6f260c04f6eddc74a3b83376ea9b1f5260bf4001774cf35697369676e61747572655846304402206a7dca860bc892d4b5e474ff68b40293cf9c42881b6ca60e08f87804127a136a02205d0e7ad8a018d40d8f7a0707cd5b6624aca97f1e5ec69393f7095ec58333b2ac"
+  },
+  "paid": {
+    "job": "scoped",
+    "terms": "706169642070726576696577207631",
+    "request": "84590164a26970726f746563746564590103866f73637261702d636f6e746578742f31656772616e745820f813e26f8507c660720093b042a0e336f05d9253d2a80c01b3b7936d4fdb34f4a363616c676645533235364b63656e636443424f5263747970675341542d434150a96361756466776f726b65726363617081747461736b3a657865637574653a7072657669657763636e73a16b74696d655f77696e646f77a263656e641878657374617274186963657870187863696174186463697373686f70657261746f72636a74696c6772616e742d73636f7065646373756268637573746f6d657267636d645f707562582102c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5f6697369676e6174757265584730450221009e5a100031879702b77b6d9beb3f63645037ffbc69c4da3543e9edbbd0daae280220752ef9953674d79e3f33ad53ccc6aaa43a94d328d6330906aec783726b2ef39458e6a26970726f7465637465645886856c73637261702d6d6f64652f316673656c65637458201201c8e9938b0d6066c8e9c4c20e6faa4f234cdad90e3119630e5bc8d726e4fd58207173f5f8ced170af7ff48402b6c91736c4ae3e3d602c481ebc4eb6e555ed21b5846470616964582036c8efdb0bba0a54c65943dcb72fb873b7c3d75a77109a6aa97062c949c49657190dac1890697369676e617475726558473045022100f85df91e44a147bacf553995c044002d41165669c6d5b863b8c808bf91765f7502206c9d171efc80b7b3dc033b23d3f0458040706f309e1fda5f2dbc7041aca53d1b58bca26970726f746563746564585d846f73637261702d636f6e746578742f3167726571756573745820f813e26f8507c660720093b042a0e336f05d9253d2a80c01b3b7936d4fdb34f458201201c8e9938b0d6066c8e9c4c20e6faa4f234cdad90e3119630e5bc8d726e4fd697369676e61747572655846304402207f204073aa80902a5b121b5adc58f4aa2548f9d89d3a6caef27981e848bd3ee40220784605fc9fb336a14d04d633a582ffe645ba2c071b13f38c40ed3cedcd44eef358b9a26970726f746563746564585a846c73637261702d6d6f64652f3167636f6e6669726d5820fdae06e3033fb0f04c932a3a0935926a8b6d176ce78d61644d160f3e7822d6cc58207cbc7c47c67a7efaf2337d4bede1cc0b416b91c0dc9a4da463be8ae4955e0c96697369676e6174757265584630440220255c347f145836dd709f260a0a3d1c2abb0ff025056331fc1fc7ce739c52c8e202207e4d92b405adc81e403a33d6c87eb9d0cdbae72c32e5cb9e32c90ea45c152928",
+    "receipt": "8258fea26970726f746563746564589e886f73637261702d636f6e746578742f3167726563656970745820f813e26f8507c660720093b042a0e336f05d9253d2a80c01b3b7936d4fdb34f458207cbc7c47c67a7efaf2337d4bede1cc0b416b91c0dc9a4da463be8ae4955e0c9666776f726b6572686578656375746f72186e818369696d6167652d657874582047e403f8a49beeecfc491cd9285b0d99335722a852b008b84f1649c4e1f015df0d697369676e6174757265584730450221008e115567f811dc29742b258e18cf43180caf8245ea6925f9ecb1ae82d886b6ee02204592cd110a0069cf230e9ff352e7d5167623a7d3b48c9cdaa8a51c915ef0d20a58b8a26970726f7465637465645859846c73637261702d6d6f64652f31666173736572745820dac31009bd0699d63ca06e391ad9ddbb3f56565efac3f1aa2d40b321ed9910cd5820402db90d010709504eb1b0744f5d4285eb122aa1d82c574f7097b6c699a6449e697369676e617475726558463044022029bbf2cb7922c8c110704f17caf2e4c6a09636f5f65f210b20739c627d41a36e022026ce7bd1f070b6fb33ec9fb023c085de5f9c4b5c4e79af43d6e901bd3a88b8dd"
+  },
+  "cases": [
+    {
+      "case": "exact",
+      "mode": "execution-only",
+      "expect": "verified-assertion"
+    },
+    {
+      "case": "reordered",
+      "mode": "execution-only",
+      "expect": "verified-assertion",
+      "required": [
+        "scrap-mode/1",
+        "scrap-context/1",
+        "scrap-attempt/1"
+      ]
+    },
+    {
+      "case": "duplicate",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "required": [
+        "scrap-attempt/1",
+        "scrap-context/1",
+        "scrap-mode/1",
+        "scrap-mode/1"
+      ]
+    },
+    {
+      "case": "missing-profiles",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "required": null
+    },
+    {
+      "case": "nested-profile",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "required": [
+        "scrap-attempt/1",
+        "scrap-context/1",
+        [
+          "scrap-mode/1"
+        ]
+      ]
+    },
+    {
+      "case": "string-support",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "supported": "execution-only"
+    },
+    {
+      "case": "nested-support",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "supported": [
+        "execution-only",
+        []
+      ]
+    },
+    {
+      "case": "missing-support",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "supported": null
+    },
+    {
+      "case": "no-peer-support",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "supported": []
+    },
+    {
+      "case": "wrong-peer-mode",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "supported": [
+        "paid"
+      ]
+    },
+    {
+      "case": "mandatory-unknown",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "required": [
+        "scrap-attempt/1",
+        "scrap-context/1",
+        "scrap-mode/1",
+        "future/1"
+      ]
+    },
+    {
+      "case": "downgrade",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "required": [
+        "scrap-attempt/1",
+        "scrap-context/1"
+      ]
+    },
+    {
+      "case": "stripped",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "missing-selection",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "trailing",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-selection",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-confirmation",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-assertion",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-grant",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-request",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-receipt",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "wrong-terms",
+      "mode": "execution-only",
+      "expect": "selection"
+    },
+    {
+      "case": "other-mode",
+      "mode": "execution-only",
+      "expect": "selection"
+    },
+    {
+      "case": "unknown-mode",
+      "mode": "execution-only",
+      "expect": "selection"
+    },
+    {
+      "case": "wrong-issuer",
+      "mode": "execution-only",
+      "expect": "selection"
+    },
+    {
+      "case": "wrong-grant",
+      "mode": "execution-only",
+      "expect": "selection"
+    },
+    {
+      "case": "wrong-subject",
+      "mode": "execution-only",
+      "expect": "confirmation"
+    },
+    {
+      "case": "wrong-request",
+      "mode": "execution-only",
+      "expect": "confirmation"
+    },
+    {
+      "case": "wrong-worker",
+      "mode": "execution-only",
+      "expect": "assertion"
+    },
+    {
+      "case": "wrong-link",
+      "mode": "execution-only",
+      "expect": "assertion"
+    },
+    {
+      "case": "start-104",
+      "mode": "execution-only",
+      "expect": "outside"
+    },
+    {
+      "case": "start-105",
+      "mode": "execution-only",
+      "expect": "verified-assertion"
+    },
+    {
+      "case": "start-119",
+      "mode": "execution-only",
+      "expect": "verified-assertion"
+    },
+    {
+      "case": "start-120",
+      "mode": "execution-only",
+      "expect": "outside"
+    },
+    {
+      "case": "invalid-choice-0",
+      "mode": "execution-only",
+      "expect": "selection"
+    },
+    {
+      "case": "invalid-choice-1",
+      "mode": "execution-only",
+      "expect": "selection"
+    },
+    {
+      "case": "invalid-choice-2",
+      "mode": "execution-only",
+      "expect": "selection"
+    },
+    {
+      "case": "exact",
+      "mode": "paid",
+      "expect": "verified-assertion"
+    },
+    {
+      "case": "reordered",
+      "mode": "paid",
+      "expect": "verified-assertion",
+      "required": [
+        "scrap-mode/1",
+        "scrap-context/1",
+        "scrap-attempt/1"
+      ]
+    },
+    {
+      "case": "duplicate",
+      "mode": "paid",
+      "expect": "unsupported",
+      "required": [
+        "scrap-attempt/1",
+        "scrap-context/1",
+        "scrap-mode/1",
+        "scrap-mode/1"
+      ]
+    },
+    {
+      "case": "missing-profiles",
+      "mode": "paid",
+      "expect": "unsupported",
+      "required": null
+    },
+    {
+      "case": "nested-profile",
+      "mode": "paid",
+      "expect": "unsupported",
+      "required": [
+        "scrap-attempt/1",
+        "scrap-context/1",
+        [
+          "scrap-mode/1"
+        ]
+      ]
+    },
+    {
+      "case": "string-support",
+      "mode": "paid",
+      "expect": "unsupported",
+      "supported": "paid"
+    },
+    {
+      "case": "nested-support",
+      "mode": "paid",
+      "expect": "unsupported",
+      "supported": [
+        "paid",
+        []
+      ]
+    },
+    {
+      "case": "missing-support",
+      "mode": "paid",
+      "expect": "unsupported",
+      "supported": null
+    },
+    {
+      "case": "no-peer-support",
+      "mode": "paid",
+      "expect": "unsupported",
+      "supported": []
+    },
+    {
+      "case": "wrong-peer-mode",
+      "mode": "paid",
+      "expect": "unsupported",
+      "supported": [
+        "execution-only"
+      ]
+    },
+    {
+      "case": "mandatory-unknown",
+      "mode": "paid",
+      "expect": "unsupported",
+      "required": [
+        "scrap-attempt/1",
+        "scrap-context/1",
+        "scrap-mode/1",
+        "future/1"
+      ]
+    },
+    {
+      "case": "downgrade",
+      "mode": "paid",
+      "expect": "unsupported",
+      "required": [
+        "scrap-attempt/1",
+        "scrap-context/1"
+      ]
+    },
+    {
+      "case": "stripped",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "missing-selection",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "trailing",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-selection",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-confirmation",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-assertion",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-grant",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-request",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-receipt",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "wrong-terms",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "other-mode",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "unknown-mode",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "wrong-issuer",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "wrong-grant",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "wrong-subject",
+      "mode": "paid",
+      "expect": "confirmation"
+    },
+    {
+      "case": "wrong-request",
+      "mode": "paid",
+      "expect": "confirmation"
+    },
+    {
+      "case": "wrong-worker",
+      "mode": "paid",
+      "expect": "assertion"
+    },
+    {
+      "case": "wrong-link",
+      "mode": "paid",
+      "expect": "assertion"
+    },
+    {
+      "case": "start-104",
+      "mode": "paid",
+      "expect": "outside"
+    },
+    {
+      "case": "start-105",
+      "mode": "paid",
+      "expect": "verified-assertion"
+    },
+    {
+      "case": "start-119",
+      "mode": "paid",
+      "expect": "verified-assertion"
+    },
+    {
+      "case": "start-120",
+      "mode": "paid",
+      "expect": "outside"
+    },
+    {
+      "case": "missing-funding",
+      "mode": "paid",
+      "expect": "hold",
+      "funded": false
+    },
+    {
+      "case": "invalid-funding-status",
+      "mode": "paid",
+      "expect": "hold",
+      "funded": "unknown"
+    },
+    {
+      "case": "changed-hash",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "changed-amount",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "changed-timeout",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "invalid-choice-0",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "invalid-choice-1",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "invalid-choice-2",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "invalid-choice-3",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "invalid-choice-4",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "invalid-choice-5",
+      "mode": "paid",
+      "expect": "selection"
+    },
+    {
+      "case": "invalid-choice-6",
+      "mode": "paid",
+      "expect": "selection"
+    }
+  ]
+}

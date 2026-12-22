@@ -565,6 +565,11 @@ signature inputs (use `protected_hex` and `protected_signature_der_hex` for
 
 ## 3. Payment Layer: Lightning HTLCs
 
+For independently negotiated execution-only or paid operation apply
+[service modes](SERVICE-MODES.md) with §§2.7 and 10.4. Its signed choice
+is mandatory for that agreement. The payment procedures below apply to
+paid flows only. Execution-only requires no Lightning integration.
+
 ### 3.1 Lightning Network Integration
 
 **Payment occurs between operators, not satellites.** Operators are ground-based and always online, enabling standard Lightning Network routing. Satellites execute tasks and route data, but do not handle payment logic.
@@ -676,6 +681,10 @@ For `scrap-context/1`, [the context profile §§2–4](EXECUTION-CONTEXT.md)
 defines the normative `context-grant` and `context-request` protected
 arrays. The signed request includes the context digest and the digest of
 the full presented grant. Apply §10.4 and any separate service terms.
+
+When `scrap-mode/1` is selected, [service modes §2](SERVICE-MODES.md)
+defines the complete request and receipt. For execution-only omit all
+invoice, payment and settlement steps throughout §§4.1–4.4 and §12.
 
 The diagrams in §§4.1–4.4 illustrate the exchange. For §2.7, use §2.2.1
 and the CDDL fields, preserving all existing paid request and proof bytes.

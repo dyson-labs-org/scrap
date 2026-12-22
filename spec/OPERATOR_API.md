@@ -265,6 +265,25 @@ before transfer as specified in the [ground profile](CCSDS.md). Discovery
 alone grants no authority. Reject unsupported selections with §6 errors.
 Core issuance and commercial settlement require no ground profile.
 
+#### 4.2.2 Service modes
+
+For [service modes](SERVICE-MODES.md), advertise an independent nonempty
+set of supported modes alongside both prerequisites. For example, the
+`profiles` member of the §4.2 response may have the following value.
+
+```json
+[
+  {"id":"scrap-attempt/1"},
+  {"id":"scrap-context/1"},
+  {"id":"scrap-mode/1","modes":["execution-only","paid"]}
+]
+```
+
+Require explicit support from each peer via authenticated discovery or
+provisioned configuration. A missing mode is unsupported. Neither quote
+nor channel endpoints select a mode. Execution-only operation requires
+neither §4.10 nor §4.11.
+
 ---
 
 ### 4.3 Operator Metadata
@@ -595,7 +614,39 @@ Never silently issue the original token format. Require the matching
 signed context digest on the returned grant. The JSON projection alone
 does not authenticate it.
 
-#### 4.6.3 Legacy illustration
+#### 4.6.3 Mode-bound issuance
+
+For `scrap-mode/1`, add these fields to the §4.6.2 POST and require
+their exact echo in the response. The example continues the ground
+assignment above.
+
+```json
+{
+  "mode_profile": "scrap-mode/1",
+  "service_mode": "execution-only",
+  "terms_sha256": "d790ea12b51d16dc68f9e02433bdb64c5776ac115b060e11159bff393da067b2"
+}
+```
+
+Use lowercase hex for H(T). Resolve the approved terms independently.
+For `execution-only`, forbid `payment` and any billing or invoice fields.
+For `paid`, also require and echo a `payment` object containing exactly
+`payment_hash` (64 lowercase hex digits), `payment_amount_msat` and
+`htlc_timeout_blocks` (canonical positive decimal strings without leading
+zeros, in the [mode choice ranges](SERVICE-MODES.md)). Convert to raw
+bytes and unsigned integers for S. The legacy illustration below does
+not supply these bindings.
+
+Include all fields in the §4.6.1 retry comparison. Reject unsupported
+or absent required profiles or modes with `422 unsupported_profile`,
+malformed fields or payment inconsistencies with `400 invalid_constraint`
+and conflicting assignment reuse with `409 conflict`. Return G in
+`token` per §5.2 and S in `mode_selection` using the same base64 rules.
+Verify both original envelopes, selection and terms per
+[service modes §2](SERVICE-MODES.md). Reject any missing or different
+binding even when the JSON echo matches.
+
+#### 4.6.4 Legacy illustration
 
 The multi-use examples through §4.9 illustrate a separately
 agreed multi-use service. The decoded view, including `nbf` and
