@@ -8,18 +8,42 @@ from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from . import ROOT, Failure, check, report, stage
+from . import HERE, ROOT, Failure, check, report, stage
+
+
+class GroundResult(unittest.TestResult):
+    """Count only tests that actually completed successfully."""
+
+    def __init__(self):
+        super().__init__()
+        self.passed = set()
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        self.passed.add(test.id())
+
+
+def require_coverage(passed):
+    inventory = HERE / "required-tests.txt"
+    with check(inventory.name, "discovery"):
+        required = set(inventory.read_text(encoding="ascii").splitlines())
+        if not required:
+            raise ValueError("empty test inventory")
+        missing = sorted(required - passed)
+        if missing:
+            report(
+                "ground/tests",
+                "discovery",
+                "all required tests passed",
+                {"missing": missing},
+            )
 
 
 def adapters():
     tests = ROOT / "ground/tests"
-    for name in ("xml", "time", "mps", "smurf", "spdf", "regression"):
-        path = tests / f"test_{name}.py"
-        if not path.is_file():
-            report(path.name, "discovery", "required test module", "missing")
     suite = unittest.TestLoader().discover(str(tests))
     discovered = suite.countTestCases()
-    result = unittest.TestResult()
+    result = GroundResult()
     suite.run(result)
     for test, detail in (
         result.errors + result.failures + result.skipped + result.expectedFailures
@@ -30,8 +54,7 @@ def adapters():
         report(test.id(), "ground tests", "pass", detail.strip())
     for test in result.unexpectedSuccesses:
         report(test.id(), "ground tests", "pass", "unexpected success")
-    if not result.testsRun:
-        report("ground/tests", "discovery", "nonempty suite", "no tests")
+    require_coverage(result.passed)
     report("ground/tests", "discovered tests passed", discovered, result.testsRun)
 
 

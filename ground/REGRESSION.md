@@ -83,8 +83,13 @@ standard output to a file outside the checkout.
    example, independent of the response.
 
 The full command also discovers [ground tests](tests/) including any
-reconciliation tests present in the checkout. Skips and unexpected
-successes fail the run. The runner blocks Python socket events and uses
+reconciliation tests present in the checkout. Each case listed in the
+[required test inventory](regression/required-tests.txt) must report success.
+This catches missing tests even if other additions preserve the total.
+Update the inventory alongside intentional renames. New tests run
+automatically. Skips and unexpected successes fail the run.
+
+The runner blocks Python socket events and uses
 the adapter's offline XML resolver. CI prepares dependencies first and
 runs the suite as an unprivileged user in a fresh network namespace. On
 Linux with unprivileged user namespaces enabled, reproduce isolation with

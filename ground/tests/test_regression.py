@@ -11,13 +11,32 @@ from tempfile import TemporaryDirectory
 
 from lxml import etree
 
-from ground.regression import Failure, check, read_pin, stage
+from ground.regression import HERE, Failure, check, read_pin, stage
+from ground.regression.__main__ import require_coverage
 from ground.regression.cases import other_schema
 from ground.scrap_ground.model import Code, GroundError
 from ground.scrap_ground.xml import CSSM_DIR, MAX_BYTES, _parse
 
 
 class RegressionTests(unittest.TestCase):
+    def test_missing_ground_vectors_fail_discovery(self):
+        required = set((HERE / "required-tests.txt").read_text().splitlines())
+        vectors = "test_time.TimeTests.test_ground_vectors"
+        self.assertIn(vectors, required)
+        # An unrelated addition must not mask disappearing tests, even when
+        # it restores the same total. A whole empty module must fail too.
+        extra = {"test_new.NewTests.test_addition"}
+        with redirect_stdout(io.StringIO()):
+            require_coverage(required | extra)
+        for removed in ({vectors}, {i for i in required if i.startswith("test_time.")}):
+            with self.subTest(removed=sorted(removed)):
+                output = io.StringIO()
+                with redirect_stdout(output), self.assertRaises(Failure):
+                    require_coverage((required - removed) | extra)
+                row = json.loads(output.getvalue())
+                self.assertEqual(row["stage"], "discovery")
+                self.assertEqual(row["observed"], {"missing": sorted(removed)})
+
     def test_negatives_require_exact_failure(self):
         for error in (
             None,
