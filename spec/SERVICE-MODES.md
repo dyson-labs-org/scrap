@@ -82,8 +82,13 @@ all links. The signed mode profile fixes both prerequisite versions.
    the executor's assertion only.
 5. Retain W and V verbatim. Recover the original outcome on an identical
    retry without repeating execution or financial effects. Reject changed
-   bytes for a claimed assignment. Reconcile uncertain outcomes. A
-   different mode requires a new authorized attempt and grant.
+   bytes for a claimed assignment. Mode and service terms are fixed for
+   the logical task. A change to either requires a new order revision
+   with new task and deliverable IDs, a new context and a separately
+   authorized attempt and grant (SCRAP §2.7.1). Preserve supersession
+   history and reconcile outstanding effects before authorizing conflicting
+   work. A replacement attempt under unchanged terms keeps its task and
+   deliverable IDs and requires fresh authority (§10.4).
 
 ## 3. Paid compatibility and evidence
 

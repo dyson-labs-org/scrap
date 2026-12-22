@@ -39,6 +39,45 @@
       ]
     },
     {
+      "case": "missing-profiles",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "required": null
+    },
+    {
+      "case": "nested-profile",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "required": [
+        "scrap-attempt/1",
+        "scrap-context/1",
+        [
+          "scrap-mode/1"
+        ]
+      ]
+    },
+    {
+      "case": "string-support",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "supported": "execution-only"
+    },
+    {
+      "case": "nested-support",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "supported": [
+        "execution-only",
+        []
+      ]
+    },
+    {
+      "case": "missing-support",
+      "mode": "execution-only",
+      "expect": "unsupported",
+      "supported": null
+    },
+    {
       "case": "no-peer-support",
       "mode": "execution-only",
       "expect": "unsupported",
@@ -84,6 +123,36 @@
     },
     {
       "case": "trailing",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-selection",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-confirmation",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-assertion",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-grant",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-request",
+      "mode": "execution-only",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-receipt",
       "mode": "execution-only",
       "expect": "malformed"
     },
@@ -194,6 +263,45 @@
       ]
     },
     {
+      "case": "missing-profiles",
+      "mode": "paid",
+      "expect": "unsupported",
+      "required": null
+    },
+    {
+      "case": "nested-profile",
+      "mode": "paid",
+      "expect": "unsupported",
+      "required": [
+        "scrap-attempt/1",
+        "scrap-context/1",
+        [
+          "scrap-mode/1"
+        ]
+      ]
+    },
+    {
+      "case": "string-support",
+      "mode": "paid",
+      "expect": "unsupported",
+      "supported": "paid"
+    },
+    {
+      "case": "nested-support",
+      "mode": "paid",
+      "expect": "unsupported",
+      "supported": [
+        "paid",
+        []
+      ]
+    },
+    {
+      "case": "missing-support",
+      "mode": "paid",
+      "expect": "unsupported",
+      "supported": null
+    },
+    {
       "case": "no-peer-support",
       "mode": "paid",
       "expect": "unsupported",
@@ -239,6 +347,36 @@
     },
     {
       "case": "trailing",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-selection",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-confirmation",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-assertion",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-grant",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-request",
+      "mode": "paid",
+      "expect": "malformed"
+    },
+    {
+      "case": "malformed-receipt",
       "mode": "paid",
       "expect": "malformed"
     },

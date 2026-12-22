@@ -82,9 +82,12 @@ def check(name, wire, evidence, *, required=REQUIRED, supported=None, funded=Fal
     expected = OFFLINE if name == "ground" else PAID
     mode = expected[0]
     if (
-        len(required) != len(REQUIRED)
+        not isinstance(required, (tuple, list))
+        or len(required) != len(REQUIRED)
+        or not all(isinstance(profile, str) for profile in required)
         or set(required) != set(REQUIRED)
         or not isinstance(supported, (tuple, list))
+        or not all(isinstance(item, str) and item for item in supported)
         or mode not in supported
     ):
         return "unsupported"
@@ -109,7 +112,9 @@ def check(name, wire, evidence, *, required=REQUIRED, supported=None, funded=Fal
         if mode == "paid" and funded is not True:
             return "hold"
         return result
-    except (ValueError, TypeError, cbor2.CBORDecodeError, KeyError):
+    # secp256k1.ecdsa_deserialize raises AssertionError for malformed DER
+    # in both the outer mode signatures and the nested context envelopes.
+    except (AssertionError, ValueError, TypeError, cbor2.CBORDecodeError, KeyError):
         return "malformed"
 
 
@@ -173,6 +178,11 @@ def generate():
         test("exact", "verified-assertion")
         test("reordered", "verified-assertion", required=list(reversed(REQUIRED)))
         test("duplicate", "unsupported", required=list(REQUIRED) + [PROFILE])
+        test("missing-profiles", "unsupported", required=None)
+        test("nested-profile", "unsupported", required=[*REQUIRED[:2], [PROFILE]])
+        test("string-support", "unsupported", supported=mode)
+        test("nested-support", "unsupported", supported=[mode, []])
+        test("missing-support", "unsupported", supported=None)
         test("no-peer-support", "unsupported", supported=[])
         test(
             "wrong-peer-mode", "unsupported", supported=[m for m in modes if m != mode]
@@ -182,6 +192,23 @@ def generate():
         test("stripped", "malformed", q, r)
         test("missing-selection", "malformed", encode([g, q, a]))
         test("trailing", "malformed", w + b"\x00")
+
+        # Re-sign dependent envelopes so malformed inner DER reaches the verifier.
+        def bad_der(raw):
+            return encode(cbor2.loads(raw) | {"signature": b"12345678"})
+
+        test("malformed-selection", "malformed", encode([g, bad_der(s), q, a]))
+        test("malformed-confirmation", "malformed", encode([g, s, q, bad_der(a)]))
+        test("malformed-assertion", "malformed", receipt=encode([r, bad_der(b)]))
+        for kind in ("grant", "request", "receipt"):
+            grant = bad_der(g) if kind == "grant" else g
+            request = bad_der(q) if kind == "request" else q
+            receipt = bad_der(r) if kind == "receipt" else r
+            selected = sign("operator", selection(grant, terms, choice))
+            confirmed = sign("customer", confirmation(selected, request))
+            wire = encode([grant, selected, request, confirmed])
+            asserted = sign("worker", assertion(wire, receipt))
+            test("malformed-" + kind, "malformed", wire, encode([receipt, asserted]))
         test("wrong-terms", "selection", *issue(name, choice, b"other"))
         test(
             "other-mode",
