@@ -100,3 +100,6 @@ The checks target 902.9-B-1 §§2.3, 3.2, 3.6–3.10 and Annexes A, C,
 902.4-B-1 §§2.3, 3.2–3.4 and Annexes A, C, and 529.1-B-1 §§2.6,
 3.2, 4.2, 7.5–7.8 and Annex A3.1–A3.4. The adapter support matrices
 describe the implemented subsets.
+
+See the [v1 conformance assessment and offline kit](conformance/README.md)
+for item-level gaps, evidence checks and pending partner decisions.

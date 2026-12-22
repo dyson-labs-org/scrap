@@ -6,6 +6,8 @@ MUST, MUST NOT, SHOULD and MAY have their [RFC 2119](https://www.rfc-editor.org/
 and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) meanings. Selection,
 restrictions and hold decisions below are SCRAP rules unless attributed to
 a source.
+See the [v1 implementation assessment](../ground/conformance/README.md) for tested directions and exceptions.
+
 
 ## 1. Select each interface independently
 

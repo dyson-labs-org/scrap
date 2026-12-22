@@ -1,0 +1,58 @@
+page,table,item,feature,ref,status,role,support,scope,evidence,limit
+A-3,A3.1,C.1,additionalTimeSystems,4.4.1,O,files,N,omitted,MPS.md,outside file subset
+A-3,A3.1,C.2,defaultTimeSystem,4.4.1,M,files,Y,field,one_off,UTC only
+A-3,A3.1,C.3,additionalReferenceFrames,4.4.2,O,files,N,omitted,MPS.md,outside file subset
+A-3,A3.1,C.4,defaultReferenceFrame,4.4.2,C,files,N/A,inactive,MPS.md,no frame geometry
+A-3,A3.1,C.5,additionalCelestialBodies,4.4.3,O,files,N,omitted,MPS.md,outside file subset
+A-3,A3.1,C.6,additionalPointingTemplates,4.4.4,O,files,N,omitted,MPS.md,outside file subset
+A-3,A3.1,C.7,additionalUnits,4.4.5,O,files,N,omitted,MPS.md,outside file subset
+A-3,A3.1,C.8,planningPeriods,"4.5.5.3.2.2, 4.5.5.3.4.2",O,F.1 out,N,partial,one_off,ID supplied externally without list management
+A-3,A3.1,C.9,orbitAnomalyType,4.6.3.2.5.2,C,files,N/A,inactive,MPS.md,no orbit position
+A-3,A3.1,C.10,orbitDatum,4.6.3.2.5.2,C,files,N/A,inactive,MPS.md,no orbit position
+A-3,A3.1,C.11,positionReferences,4.6.3.2.7.2,O,files,N,omitted,MPS.md,outside file subset
+A-3,A3.1,C.12,directionReferences,4.6.3.3.6.2,O,files,N,omitted,MPS.md,outside file subset
+A-4,A3.2,S.1,Planning Request Service,2.5.2 and 3.5,O,none,N,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.1.1,submitRequest set,2.5.2 and 3.5,C,none,N/A,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.1.2,cancelRequest set,2.5.2 and 3.5,O,none,N,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.1.3,updateRequest set,2.5.2 and 3.5,O,none,N,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.1.4,monitorRequestStatus set,2.5.2 and 3.5,O,none,N,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.1.5,getRequest set,2.5.2 and 3.5,O,none,N,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.2,Plan Distribution Service,2.5.3 and 3.6,O,none,N,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.2.1,getPlanSummaries set,2.5.3 and 3.6,C,none,N/A,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.2.2,monitorPlanStatus set,2.5.3 and 3.6,O,none,N,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.2.3,monitorPlan set,2.5.3 and 3.6,O,none,N,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.2.4,queryPlan set,2.5.3 and 3.6,O,none,N,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.2.5,getPartialPlan set,2.5.3 and 3.6,O,none,N,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.3,Plan Execution Control Service,2.5.4 and 3.7,O,none,N,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.3.1,submitPlan set,2.5.4 and 3.7,C,none,N/A,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.3.2,activatePlan set,2.5.4 and 3.7,O,none,N,inactive,MPS.md,no live role or parent service
+A-4,A3.2,S.3.3,monitorPlanExecution set,2.5.4 and 3.7,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.3.4,monitorPlanExecutionDetail set,2.5.4 and 3.7,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.3.5,activateSubPlan set,2.5.4 and 3.7,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.3.6,monitorSubPlanExecution set,2.5.4 and 3.7,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.3.7,suspendActivity set,2.5.4 and 3.7,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.3.8,getActivityStatus set,2.5.4 and 3.7,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.4,Plan Information Management Service,2.5.5 and 3.8,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.4.1,listRequestDefs set,2.5.5 and 3.8,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.4.2,listEventDefs set,2.5.5 and 3.8,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.4.3,listActivityDefs set,2.5.5 and 3.8,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.4.4,listResourceDefs set,2.5.5 and 3.8,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.5,Plan Edit Service,2.5.6 and 3.9,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.5.1,updatePlanStatus set,2.5.6 and 3.9,C,none,N/A,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.5.2,insertActivity set,2.5.6 and 3.9,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.5.3,updateActivity set,2.5.6 and 3.9,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.5.4,updateResourceValue set,2.5.6 and 3.9,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.5.5,updateResourceProfile set,2.5.6 and 3.9,O,none,N,inactive,MPS.md,no live role or parent service
+A-5,A3.2,S.5.6,applyTimeShift set,2.5.6 and 3.9,O,none,N,inactive,MPS.md,no live role or parent service
+A-6,A3.3,F,MPS File Formats,7,O,files,N,partial,MPS.md,three file subsets only
+A-6,A3.3,F.1,Planning Request File Format,7.6.1,O,producer,N,partial,bounded_standing_order,simple activities and bounded repetition
+A-6,A3.3,F.2,Planning Response File Format,7.6.2,O,consumer,N,partial,response_revised_alternatives,status and references without return data
+A-6,A3.3,F.3,Plan File Format,7.7,O,consumer,N,partial,revision_and_time,full snapshots without events or resources
+A-6,A3.4,I.1,Core Features,4.5.1 ff. (see I.1 list),M,files,N,gap,any_type_requires_semantics,X1-1 scalar arguments only and no return data
+A-6,A3.4,I.2,Basic Constraints,"4.6.6.2, 4.6.6.5.1, 4.6.6.5.2",O,F.3 in,N,partial,revision_and_time,fixed planned start only
+A-6,A3.4,I.3,Plan Revisions,4.5.6.3.2.3,O,F.3 in,N,partial,revision_matches_current_by_key_and_version,activity changes in full plans only
+A-6,A3.4,I.4,Resources,4.5.4,O,files,N,omitted,MPS.md,outside file subset
+A-6,A3.4,I.5,Resource Constraints (requires I.4),"4.6.6.3, 4.6.7",O,files,N,omitted,MPS.md,requires I.4
+A-6,A3.4,I.6,Geometric Features,"4.6.3, 4.6.8.3-5, 4.6.9.2-3, 4.6.9.4.2",O,files,N,omitted,MPS.md,outside file subset
+A-6,A3.4,I.7,Geometric Constraints (requires I.6),4.6.6.4,O,files,N,omitted,MPS.md,requires I.6
+A-6,A3.4,I.8,Functions,"4.5.8, 4.6.6.5.3",O,files,N,omitted,MPS.md,outside file subset

@@ -125,3 +125,6 @@ checks, correlation, scheduling, replay handling or settlement. No result
 authorizes execution or payment. Those mappings and reconciliation remain
 in #10–#13. The smoke tests provide no independent exchange or standards
 conformance evidence.
+
+The [v1 compatibility statement](conformance/README.md) maps each file
+direction to Annex A and provides a reproducible offline exchange kit.
