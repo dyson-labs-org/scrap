@@ -309,6 +309,7 @@ def select(state, plan: mps.Plan, approved: bytes, error_ns: int):
             start - error_ns > previous["effective"] + previous["error"],
             "unordered effective time",
         )
+        old = previous["activities"]
         changes = {}
         last = None
         for revision in plan.revisions:
@@ -318,10 +319,27 @@ def select(state, plan: mps.Plan, approved: bytes, error_ns: int):
                 "ambiguous revision lineage",
             )
             last = revision.end.ns
+            # Local ICD: a revision spans its affected planned intervals.
+            # Deleted items can only be timed from the retained predecessor.
+            starts, ends = [], []
             for ref, status in revision.changes:
-                changes[key(ref.logical_key)] = (ref.version, status)
+                name = key(ref.logical_key)
+                item = (old if status == "DELETED" else activities).get(name)
+                require(
+                    item and item["start"] < end and item["end"] > start,
+                    "revision outside plan or missing activity",
+                )
+                starts.append(item["start"])
+                ends.append(item["end"])
+                changes[name] = (ref.version, status)
+            require(
+                starts
+                and starts == sorted(starts)
+                and starts[0] == revision.start.ns
+                and max(ends) == revision.end.ns,
+                "inconsistent revision timing or item order",
+            )
         expected = {}
-        old = previous["activities"]
         for name in old.keys() | activities.keys():
             if name not in activities:
                 expected[name] = (old[name]["version"], "DELETED")

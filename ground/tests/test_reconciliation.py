@@ -373,6 +373,56 @@ class Revisions(Case):
         self.assertFalse(self.db.read()["eligible"])
         self.blocked(self.db.eligible, "a", "release")
 
+    def test_revision_bounds_cover_changed_and_deleted_activities(self):
+        for change in ("modified", "deleted"):
+            successor = imported(change)
+            raw = successor.record.original
+            header, revisions = raw.split(b"<revisionList>")
+            xml = (
+                header
+                + b"<revisionList>"
+                + revisions.replace(b"2024-", b"2034-").replace(b"2025-", b"2035-")
+            )
+            future = mps.import_plan(
+                plans.PINS, plans.RECEIVE, successor.record.source, xml, plans.CATALOG
+            )
+            with self.assertRaisesRegex(GroundError, "revision timing"):
+                self.db.select(future, future.handle(), error_ns=0)
+        self.restart()
+        self.assertEqual(self.db.references(CUT), self.p.assignment.references)
+
+    def test_revision_items_follow_planned_start_order(self):
+        successor = imported("modified")
+        raw = successor.record.original
+        item = raw[
+            raw.index(b"<plannedActivity>") : raw.index(b"</plannedActivityList>")
+        ]
+        later = item.replace(b"activity-A", b"activity-B").replace(
+            plans.FIRST, b"2025-01-01T00:00:00.000"
+        )
+        xml = raw.replace(item, item + later)
+        revision = raw[raw.index(b"<itemRevision>") : raw.index(b"</itemRevisionList>")]
+        addition = revision.replace(b"activity-A", b"activity-B").replace(
+            b"MODIFIED", b"NEW"
+        )
+
+        def parse(pair):
+            return mps.import_plan(
+                plans.PINS,
+                plans.RECEIVE,
+                successor.record.source,
+                xml.replace(revision, pair),
+                plans.CATALOG,
+            )
+
+        wrong = parse(addition + revision)
+        with self.assertRaisesRegex(GroundError, "item order"):
+            self.db.select(wrong, wrong.handle(), error_ns=0)
+        ordered = parse(revision + addition)
+        self.assertEqual(
+            self.db.select(ordered, ordered.handle(), error_ns=0), "selected"
+        )
+
     def test_deleted_activity_remains_absent(self):
         successor = imported("deleted")
         self.db.select(successor, successor.handle(), error_ns=0)
@@ -686,6 +736,21 @@ class Recovery(Case):
             self.blocked(self.db.order, invalid)
         self.db.order(newer)
         self.blocked(self.db.references, NOW)
+
+    def test_zero_budget_blocks_repeatable_retry_under_new_revision(self):
+        task = replace(TASK, post_downlink=True, repeatable=True, replacements=0)
+        self.db.order(task)
+        first = proof(task)
+        self.approved(first)
+        self.db.dispatch(first, lambda: NOW)
+        self.db.fence("a", "no future start")
+        revised = replace(task, revision=2, task="second", deliverable="new")
+        self.db.order(revised)
+        self.restart()
+        retry = proof(revised, "b")
+        self.db.approve(retry.assignment)
+        with self.assertRaisesRegex(GroundError, "budget"):
+            self.db.claim(retry, NOW)
 
     def test_revision_cannot_promote_repeatability(self):
         task = replace(TASK, post_downlink=True)

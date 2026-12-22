@@ -100,6 +100,14 @@ and ambiguous timing. Compare each full activity set to the preceding one,
 including exact versions for additions, modifications and deletions. An
 unchanged version requires identical semantics. Do not reuse a deleted key.
 
+For §4.5.6.4.1.2–3 this local ICD interprets each revision interval as
+the earliest planned start through the latest planned end of its changed
+activities. Use the predecessor's planned times for deletions and the
+current times for additions and modifications. Each item MUST overlap
+the successor period. Order entries by nondecreasing planned start and
+require nonempty, ordered, nonoverlapping revision groups. Compare the
+nominal UTC values here. Check uncertainty separately at dispatch.
+
 At the successor's planned period start it supersedes its predecessor
 for subsequent starts. Require the whole possible start interval inside
 the selected plan's validity, period, activity bounds and any fixed start.
