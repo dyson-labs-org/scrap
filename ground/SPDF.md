@@ -77,9 +77,11 @@ This ICD treats each body as a full snapshot. Call
 `reconcile(current, incoming)` within a durable transaction for the key.
 An identical retransmission returns the current snapshot. Changed markings
 or conflicting exchange content require review. A revision needs a fresh
-exchange, strictly later generation even under uncertainty and, once
-versioned, a strictly higher version. These are local rules. Partners
-using deltas or a fixed format version need a different update agreement.
+exchange, strictly later generation even under uncertainty and exactly
+the next positive version. Gaps and changes involving unversioned data
+hold for reconciliation under scrap-ground/1 §3. Establish the initial
+snapshot separately. Partners using deltas or a fixed format version need
+a different update agreement.
 Maintain the exchange history and prevent reuse across older snapshots
 outside this pairwise check. Retain quarantined revisions and suspend
 dependent actions until reconciled. Revalidate manifests for new snapshots.

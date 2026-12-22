@@ -264,10 +264,15 @@ class SPDFTests(unittest.TestCase):
         revision = later.replace(b'version="1"', b'version="2"')
         new = self.read(revision, new_source)
         self.assertIs(reconcile(old, new), new)
+        unversioned = self.read(SPDF.replace(b'version="1"', b""))
+        self.rejects(Code.HOLD, reconcile, unversioned, new)
+        self.rejects(Code.XSD, self.read, SPDF.replace(b'version="1"', b'version="0"'))
         self.rejects(Code.HOLD, reconcile, new, old)
         for incoming in (
             self.read(revision),
             self.read(later, new_source),
+            self.read(later.replace(b'version="1"', b'version="3"'), new_source),
+            self.read(later.replace(b'version="1"', b""), new_source),
             self.read(revision, new_source, uncertainty=2 * NS),
             self.read(revision, new_source, uncertainty=None),
             self.read(SPDF.replace(b"NNO2", b"NNO3"), new_source),

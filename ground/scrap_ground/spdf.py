@@ -58,7 +58,9 @@ class Allocation:
         if package not in self.packages:
             raise GroundError(Code.HOLD, "package outside snapshot")
         return self.record.reference(
-            "servicePackage", package.identifier, str(self.version or "unversioned")
+            "servicePackage",
+            package.identifier,
+            str(self.version) if self.version is not None else "unversioned",
         )
 
 
@@ -204,10 +206,8 @@ def reconcile(current: Allocation, incoming: Allocation) -> Allocation:
         or new.ns - new.error_ns <= old.ns + old.error_ns
     ):
         raise GroundError(Code.HOLD, "stale or unordered generation")
-    if current.version is not None and (
-        incoming.version is None or incoming.version <= current.version
-    ):
-        raise GroundError(Code.HOLD, "stale or conflicting version")
+    if current.version is None or incoming.version != current.version + 1:
+        raise GroundError(Code.HOLD, "missing, conflicting or nonconsecutive version")
     return incoming
 
 
