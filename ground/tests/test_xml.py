@@ -97,6 +97,86 @@ class XMLTests(unittest.TestCase):
             with self.subTest(version=version):
                 self.rejects(Code.HOLD, record.reference, "plan", "plan-41", version)
 
+    def test_mps_argument_namespaces(self):
+        raw = (TESTS / "fixtures" / "request.xml").read_bytes()
+        end = b"</activityDefinition>"
+        self.assertEqual(raw.count(end), 1)
+
+        def request(value):
+            return raw.replace(
+                end,
+                end + b"<argSpecList><argSpec><argName>scale</argName>"
+                b"<argSpecValueList>" + value + b"</argSpecValueList>"
+                b"</argSpec></argSpecList>",
+            )
+
+        for role in (Role.PRODUCER, Role.CONSUMER):
+            selection = replace(SELECTION, family=Family.REQUEST, role=role)
+            validator = Validator(INPUTS, replace(ICD, selection=selection))
+            scalar = request(b"<argSpecValue>2</argSpecValue>")
+            self.assertEqual(validator.validate(scalar, SOURCE).original, scalar)
+            typed = request(
+                b'<argSpecValue xmlns:mal="urn:ccsds:schema:mo:mal" '
+                b'xmlns:unused="urn:example:unused" xsi:type="mal:Identifier">'
+                b"2</argSpecValue>"
+            )
+            aliased = (
+                typed.replace(b"xmlns:mps=", b"xmlns:plan=")
+                .replace(b"mps:", b"plan:")
+                .replace(b"xmlns:xsi=", b"xmlns:instance=")
+                .replace(b"xsi:", b"instance:")
+            )
+            record = validator.validate(aliased, SOURCE)
+            self.assertEqual(record.original, aliased)
+            self.assertEqual(record.digest, sha256(aliased).digest())
+            for kind, value in (
+                (
+                    "nested cross-family element",
+                    (
+                        b'<argSpecValue><wrapper><scale xmlns="urn:ccsds:schema:cssm">'
+                        b"2</scale></wrapper></argSpecValue>"
+                    ),
+                ),
+                (
+                    "element",
+                    (
+                        b'<argSpecValue><p:scale xmlns:p="urn:example:partner">'
+                        b"2</p:scale></argSpecValue>"
+                    ),
+                ),
+                (
+                    "attribute",
+                    (
+                        b'<argSpecValue xmlns:p="urn:example:partner" '
+                        b'p:unit="px">2</argSpecValue>'
+                    ),
+                ),
+            ):
+                with self.subTest(role=role, kind=kind):
+                    self.rejects(
+                        Code.NAMESPACE, validator.validate, request(value), SOURCE
+                    )
+
+    def test_cssm_descendant_namespaces(self):
+        for family, validator, raw in (
+            (Family.SMURF, self.request, SMURF),
+            (Family.SPDF, self.package, SPDF),
+        ):
+            with self.subTest(family=family):
+                # Both tagged examples carry an unused XMI prefix and an inert hint.
+                aliased = raw.replace(b"xmlns:xsi=", b"xmlns:i=").replace(
+                    b"xsi:schemaLocation=", b"i:schemaLocation="
+                )
+                self.assertNotEqual(aliased, raw)
+                record = validator.validate(aliased, SOURCE)
+                self.assertEqual(record.original, aliased)
+                self.assertEqual(record.digest, sha256(aliased).digest())
+                foreign = raw.replace(
+                    b"originatingOrganization=",
+                    b'xmlns:p="urn:ccsds:schema:mo:mps" p:originatingOrganization=',
+                )
+                self.rejects(Code.NAMESPACE, validator.validate, foreign, SOURCE)
+
     def test_profile_and_namespace(self):
         for changed in (
             {"edition": "529.1-B-2"},

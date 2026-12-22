@@ -24,6 +24,16 @@ from .time import require_utc
 PINS = Path(__file__).resolve().parents[2] / "schemas/ccsds/SHA256SUMS"
 CSSM = "urn:ccsds:schema:cssm"
 MPS = "urn:ccsds:schema:mo:mps"
+# Pinned CSSM schemas include qualified FRM and NDM elements. MPS and
+# its imported MAL types use unqualified local elements.
+ELEMENT_NAMESPACES = {
+    CSSM: {CSSM, "urn:ccsds:schema:frm", "urn:ccsds:schema:ndmxml"},
+    MPS: {MPS, None},
+}
+XSI_ATTRIBUTES = {
+    f"{{http://www.w3.org/2001/XMLSchema-instance}}{name}"
+    for name in ("type", "nil", "schemaLocation", "noNamespaceSchemaLocation")
+}
 CSSM_DIR = "cssm/902SANA/902SchemasAndExamples/"
 CSSM_RELEASE = "SANA_Release-20260526"
 MPS_RELEASE = "MPSFileFormats-1.0"
@@ -148,6 +158,22 @@ def _parse(data: bytes) -> etree._Element:
     return root
 
 
+def _check_namespaces(root: etree._Element, namespace: str) -> None:
+    # XSD open content (including xs:anyType) can admit arbitrary names.
+    # Inspect expanded names only. Prefix declarations and type values are
+    # not element or attribute names. XSD still checks placement and types.
+    allowed = ELEMENT_NAMESPACES[namespace]
+    for node in root.iter():
+        if etree.QName(node).namespace not in allowed:
+            raise GroundError(Code.NAMESPACE, "unexpected element namespace")
+        for attribute in node.attrib:
+            if (
+                etree.QName(attribute).namespace is not None
+                and attribute not in XSI_ATTRIBUTES
+            ):
+                raise GroundError(Code.NAMESPACE, "unexpected attribute namespace")
+
+
 def _check_context(root: etree._Element, agreement: Agreement) -> None:
     scope = agreement.scope
     test = scope.environment is Environment.TEST
@@ -239,6 +265,7 @@ class Validator:
             )
         if name.localname != agreement.selection.family.value:
             raise GroundError(Code.ROOT, "unexpected document family")
+        _check_namespaces(root, self._namespace)
         try:
             self._xsd.assertValid(root)
         except etree.DocumentInvalid as exc:
