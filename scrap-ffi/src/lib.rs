@@ -771,6 +771,8 @@ pub extern "C" fn scrap_version() -> *const c_char {
 // Tests
 // ============================================================================
 
+mod profile;
+
 #[cfg(test)]
 mod tests {
     use super::*;
