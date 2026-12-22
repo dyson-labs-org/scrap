@@ -69,11 +69,15 @@ describe exclusions. Only executable observations support Y.
   and misspells the position class. Use the class names for review.
 - **Pending C3/C4**, A-12 item 15 and A-13 item 16. Each note requires
   its class when the other is absent and excludes it when the other is
-  present. Does exclusivity apply per operation, whole file or negotiated
+  present. Sections 3.6.4.1 and 3.6.5.1 (pp. 3-13–14) describe both
+  classes as optional in use. Does exclusivity apply per operation, whole file or negotiated
   implementation? Will the partner accept New only and reject Replace?
   How must replacements reference prior service IDs, and can distinct
   operations coexist in a batch? Record answers before making a selection.
   The normalized replacement model supplies no replacement wire support.
+- The M marks at A-28–31 items 56–61 are assessed as capabilities.
+  Sections 3.10.4.1 through 3.10.9.1 (pp. 3-28–30) make their use in
+  a given message optional. Absent Handover means no permission.
 - SMURF 20.1 and SPDF 11.1 name `configProfileRef`. Both wire
   formats use `configurationProfileRef`. SPDF 12 and 12.1 map to
   `ddorScanPatternDetails` and `ddorScanPatternRef`.
@@ -95,7 +99,10 @@ describe exclusions. Only executable observations support Y.
   respectively, while the named classes occur at 14 and 9. A-11 item 19
   C7 depends on 18, absent with the Type 2 path. No inferred C4/C5.
 - A-5 item 2.3 and A-8 item 9.1 are M. The importer accepts missing
-  version or event sequence. Reconciliation still needs a versioned,
+  version or event sequence. Section 3.3.2.2 (p. 3-12) calls the event
+  sequence reference optional. Should the ICD require it on every Type 1
+  package or require receiver capability only? Keep X4-9.1 open pending
+  agreement. Reconciliation still needs a versioned,
   scheduled allocation. Usage OTHER is held. DDOR references can be
   retained without resolving the pattern or proving correlation. Local
   overrides supply no inline extension support. Agree revision ordering,
