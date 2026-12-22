@@ -1,0 +1,43 @@
+name: CCSDS regression
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12.14'
+      - name: Prepare pinned inputs
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary=:all: --require-hashes --no-deps -r ground/regression/linux-requirements.txt
+          mkdir "$RUNNER_TEMP/pins"
+          cd "$RUNNER_TEMP/pins"
+          git -c core.autocrlf=false clone --depth 1 --branch SANA_Release-20260526 https://github.com/CCSDS-CSSM/902Releases.git cssm
+          test "$(git -C cssm rev-parse HEAD)" = 56ed6a7825f7b7459ad1fa3544521995f12aaa00
+          curl --proto '=https' --proto-redir '=https' --retry 2 -fsSLO https://sanaregistry.org/files/mpsfileschemas/MPSFileFormats-1.0.zip
+          echo '17d330647957c1532ab4e371d57e37cb8036767b5fe226ab1b7e31b040849c61  MPSFileFormats-1.0.zip' | sha256sum -c -
+          python -m zipfile -e MPSFileFormats-1.0.zip mps
+      - name: Verify pinned dependencies before discovery
+        run: |
+          SCRAP_SCHEMA_DIR="$RUNNER_TEMP/pins" "$RUNNER_TEMP/venv/bin/python" -B -m ground.regression --verify-only
+      - name: Validate offline as the runner in a fresh network namespace
+        shell: bash
+        run: |
+          sudo /usr/bin/unshare --net -- /usr/bin/setpriv \
+            --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs \
+            /usr/bin/env -i PATH=/usr/bin:/bin LD_LIBRARY_PATH="$pythonLocation/lib" \
+            SCRAP_SCHEMA_DIR="$RUNNER_TEMP/pins" \
+            "$RUNNER_TEMP/venv/bin/python" -B -m ground.regression
