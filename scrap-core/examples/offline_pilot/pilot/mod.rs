@@ -12,8 +12,8 @@ pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 pub struct Run<'a> {
     pub path: &'a Path,
-    pub source: &'a [u8],
-    pub scrap: bool,
+    source: &'a [u8],
+    scrap: bool,
     primary: Assignment,
     backup: Assignment,
 }
@@ -51,6 +51,22 @@ impl<'a> Run<'a> {
         }
     }
 
+    // The same attempt ID can appear in another simulation. Require the
+    // entire saved order history to match this run's independent pins.
+    fn check_history(&self, journal: &Journal) -> Result<()> {
+        let mut pins = [&self.primary, &self.backup].into_iter();
+        for saved in &journal.attempts {
+            let expected = self.claim(pins.next().ok_or("unexpected attempt")?, None);
+            if saved.claim.attempt != expected.attempt
+                || saved.claim.authority != expected.authority
+                || saved.claim.assignment != expected.assignment
+            {
+                return Err("saved assignment differs from pinned order".into());
+            }
+        }
+        Ok(())
+    }
+
     // Simulated trusted local assignment and policy are frozen for this
     // synchronous operation. Neither a proposal nor a timeout grants access.
     pub fn execute(
@@ -60,6 +76,7 @@ impl<'a> Run<'a> {
         policy: &Permissions,
         at: u64,
     ) -> Result<()> {
+        self.check_history(journal)?;
         let job = self.pinned(worker);
         let transfers = journal.transfers;
         let dispatches = journal.dispatches;
@@ -124,6 +141,7 @@ impl<'a> Run<'a> {
     }
 
     pub fn receive(&self, journal: &mut Journal, worker: Role, at: u64) -> Result<()> {
+        self.check_history(journal)?;
         let job = self.pinned(worker);
         let path = self.path.join(worker.id());
         let product = fs::read(path.join("preview.bmp"))?;

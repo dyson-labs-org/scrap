@@ -148,6 +148,50 @@ fn deny_before_any_transfer_or_claim() -> Result<()> {
 }
 
 #[test]
+fn restored_order_rejects_changed_image_or_mode_before_reassignment() -> Result<()> {
+    let path = fresh("continuity");
+    fs::create_dir(&path)?;
+    let source = scene();
+    let original = Run::new(&path, &source, true);
+    let mut journal = Journal::default();
+    original.execute(
+        &mut journal,
+        Role::A,
+        &Permissions::both(&assignment(Role::A, &source)),
+        100,
+    )?;
+    journal.attempts[0].interrupted = true;
+    journal.fence(&path)?;
+    let mut changed = source.clone();
+    changed[54] ^= 255;
+    for (input, scrap) in [(&changed, true), (&source, false)] {
+        let resumed = Run::new(&path, input, scrap);
+        let permissions = Permissions::both(&assignment(Role::B, input));
+        let mut saved = load(&path, "fence.json")?;
+        assert!(resumed
+            .execute(&mut saved, Role::B, &permissions, 120)
+            .is_err());
+        assert_eq!(
+            (saved.transfers, saved.dispatches, saved.attempts.len()),
+            (1, 1, 1)
+        );
+        assert!(!path.join("B").exists());
+    }
+    original.execute(
+        &mut journal,
+        Role::B,
+        &Permissions::both(&assignment(Role::B, &source)),
+        120,
+    )?;
+    let mut recovered = load(&path, "B/started.json")?;
+    recovered.attempts[0].claim.assignment = assignment(Role::A, &changed).record(true);
+    assert!(original.receive(&mut recovered, Role::B, 132).is_err());
+    assert!(recovered.attempts[1].acknowledgment.is_none());
+    fs::remove_dir_all(path)?;
+    Ok(())
+}
+
+#[test]
 fn conflicting_attempt_or_grant_survives_restart() -> Result<()> {
     let path = fresh("claim");
     run(&path)?;
