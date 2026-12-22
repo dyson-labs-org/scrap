@@ -244,7 +244,9 @@ interoperability-breaking assumption. By signing and carrying the bytes verbatim
 choices. A verifier MAY decode `protected` into `header`/`payload` afterward for
 inspection, but that decoded view is never an input to signature verification.
 
-This scheme applies only to the capability token. The execution proof and payment
+For the original messages this scheme applies only to the capability token.
+[The optional context profile](EXECUTION-CONTEXT.md) also uses verbatim
+protected bytes with distinct signed arrays. The legacy execution proof and payment
 binding sign explicit byte concatenations (§4.4, §3) and are unaffected.
 
 ### 2.3 Capability Types
@@ -481,7 +483,8 @@ These are semantic relationships. They add no fields to signed messages.
 Keep authenticated local assignments and compare the complete authorized
 request (§10.4). The legacy binding and proof signatures alone do not
 authenticate these relationships. A deployment requiring portable signed
-context MUST decline until a compatible context binding is agreed (#8).
+context MUST negotiate and verify [scrap-context/1](EXECUTION-CONTEXT.md)
+or decline. The additive profile uses separate signed entry points.
 
 #### 2.7.2 Use accounting
 
@@ -668,6 +671,11 @@ ENDIF
 ## 4. Unified Task-Payment Protocol
 
 ### 4.1 Task Request Message
+
+For `scrap-context/1`, [the context profile §§2–4](EXECUTION-CONTEXT.md)
+defines the normative `context-grant` and `context-request` protected
+arrays. The signed request includes the context digest and the digest of
+the full presented grant. Apply §10.4 and any separate service terms.
 
 The diagrams in §§4.1–4.4 illustrate the exchange. For §2.7, use §2.2.1
 and the CDDL fields, preserving all existing paid request and proof bytes.
@@ -864,6 +872,13 @@ The target satellite validates authorization and responds with an invoice:
 ```
 
 ### 4.4 Proof of Execution
+
+For `scrap-context/1`, use `context-receipt` with the context digest,
+complete request digest, attester ID and role, start time and ordered
+product records per [the profile §§3–5](EXECUTION-CONTEXT.md).
+Legacy CBOR `execution-proof` signs the CDDL proof-hash input only.
+Optional output metadata is unsigned. The following diagram illustrates
+an alternative Schnorr design.
 
 ```
 +----------------------------------------------------------------+
@@ -1327,7 +1342,10 @@ class DisputeEvidence:
 
 ### 6.8 Proof Model: Delivery Only
 
-SCRAP proves **delivery**, not **correctness**:
+Distinguish the [attester roles](EXECUTION-CONTEXT.md) for context-bound
+evidence. Each signature authenticates the signer's assertion. An executor
+assertion alone cannot establish receipt, acceptance or settlement. The
+table summarizes claims subject to trust in the named observer.
 
 | Task Type | Proof | What It Proves |
 |-----------|-------|----------------|
@@ -2130,6 +2148,13 @@ For detailed coalition operation scenarios including cross-domain authorization,
 ---
 
 ## 12. Payment-Capability Token Binding
+
+The TLV and Schnorr examples below are illustrative. Existing paid CBOR
+messages use `bound-task-request` and `execution-proof` in the
+[CDDL](../schemas/scrap.cddl). Their payment binding and proof bytes
+remain unchanged. [Context digests](EXECUTION-CONTEXT.md) are separate
+authenticated links. Never substitute one for the payment hash or infer
+a payment exemption from an absent reference.
 
 ### 12.1 Binding Structure
 
@@ -3120,6 +3145,11 @@ cryptographic guarantee against private forks.
 ---
 
 ## 18. Test Vectors
+
+For `scrap-context/1`, use the [exact CBOR producer vectors](../test-vectors/context/vectors.json)
+and [verification instructions](EXECUTION-CONTEXT.md). Existing
+[protected CBOR examples](../test-vectors/computed.json) remain valid.
+The TLV/Schnorr examples below do not encode the context profile.
 
 Test vectors for interoperability testing. All values in hexadecimal unless noted.
 

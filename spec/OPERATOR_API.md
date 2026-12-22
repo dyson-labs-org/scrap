@@ -569,7 +569,33 @@ the original issuance on an identical retry, even after restart. Reject
 changed content under the same assignment with `409 conflict`. A fresh
 attempt needs a separate authorization decision.
 
-#### 4.6.2 Legacy illustration
+#### 4.6.2 Context-bound issuance
+
+For [scrap-context/1](EXECUTION-CONTEXT.md) advertise the additional
+`{"id":"scrap-context/1"}` alongside `scrap-attempt/1` in §4.2.1.
+Select both through the authenticated agreement. Keep §4.6.1's
+`profile` and add these fields to both POST and issuance response.
+
+```json
+{
+  "context_profile": "scrap-context/1",
+  "context_sha256": "0b4a1ecf90e0585e0fdba13c63ba94dcf4fb704d94cb9ad5f137dfb31faa45b2"
+}
+```
+
+This independent example uses the ground vector in
+[the context fixtures](../test-vectors/context/vectors.json).
+The issuer MUST resolve the exact approved CBOR context from the
+authenticated assignment and verify every field, including the subject's
+authority for the assignment and the applicable timing bounds. Compare
+the 64 lowercase hex digits to SHA-256 of those bytes. Include both
+fields in the issuance retry comparison. Reject missing or conflicting
+bindings, and return `422 unsupported_profile` for unsupported selections.
+Never silently issue the original token format. Require the matching
+signed context digest on the returned grant. The JSON projection alone
+does not authenticate it.
+
+#### 4.6.3 Legacy illustration
 
 The multi-use examples through §4.9 illustrate a separately
 agreed multi-use service. The decoded view, including `nbf` and
@@ -968,7 +994,11 @@ Returns detailed information about a specific Lightning channel.
 
 See [SCRAP.md §2](SCRAP.md#2-authorization-layer-capability-tokens) for full token specification.
 
-The `token` field in API responses is the CBOR-encoded, ECDSA-signed token ready for upload to the commanding satellite.
+The `token` field carries base64 of the CBOR-encoded, ECDSA-signed
+token. For §4.6.2 use RFC 4648 standard padded base64 of the complete
+`context-envelope` containing a protected `context-grant`. Decode once
+and verify the original protected bytes. The ordinary SAT-CAP decoder
+cannot enforce this selection.
 
 ---
 

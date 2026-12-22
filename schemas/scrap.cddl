@@ -394,3 +394,62 @@ cbba-assignment = {
     assignment_timestamp: timestamp,
     authority_sig: ecdsa-signature
 }
+
+; =============================================================================
+; OPT-IN EXECUTION CONTEXT (spec/EXECUTION-CONTEXT.md)
+; Distinct entry points. No additions to legacy signed inputs or payload unions.
+; =============================================================================
+
+context-id = tstr .size (1..255)
+context-profile = "scrap-context/1"
+
+execution-context = {
+    profile: context-profile,
+    customer: context-id,
+    order_id: context-id,
+    revision: uint,
+    coordinator: context-id,
+    task_id: context-id,
+    attempt_id: context-id,
+    ? predecessor: context-id,
+    deliverable_ids: [* context-id],
+    issuer: context-id,
+    executor: context-id,
+    input_digest: sha256-hash,
+    operation: capability,
+    recipe_version: context-id,
+    recipient: context-id,
+    limits: { start: timestamp, deadline: timestamp, max_output_bytes: uint },
+    ? configuration: { id: context-id, revision: uint, digest: sha256-hash },
+    ? external_refs: [+ bstr .size (1..255)]
+}
+
+; protected contains exactly one of the three arrays below.
+context-envelope = {
+    protected: bstr,
+    signature: bstr .size (8..72) ; strict DER ECDSA, low S
+}
+
+context-grant = [
+    context-profile, "grant", context_hash: sha256-hash,
+    cap-header, context-claims, parent_hash: (sha256-hash / null)
+]
+
+context-claims = {
+    iss: context-id, sub: context-id, aud: context-id,
+    iat: timestamp, exp: timestamp, "jti" => jti,
+    cap: [capability],
+    ? cns: { ? time_window: time-window, ? max_delegation_depth: uint },
+    ? prf: jti,
+    cmd_pub: secp256k1-pubkey
+}
+
+context-request = [
+    context-profile, "request", context_hash: sha256-hash, grant_hash: sha256-hash
+]
+
+context-receipt = [
+    context-profile, "receipt", context_hash: sha256-hash, request_hash: sha256-hash,
+    attester: context-id, role: ("executor" / "gateway"), started_at: timestamp,
+    outputs: [* [deliverable_id: context-id, digest: sha256-hash, size_bytes: uint]]
+]
