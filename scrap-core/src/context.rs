@@ -59,6 +59,7 @@ pub const PROFILE: &str = "scrap-context/1";
 pub const ATTEMPT: &str = "scrap-attempt/1";
 /// Per item, including the signature. Apply transport and allocation limits upstream.
 pub const MAX_ITEM_BYTES: usize = 16 * 1024;
+const MAX_SIGNATURE_BYTES: usize = 72;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
@@ -267,6 +268,10 @@ impl ExecutionContext {
     }
 
     /// Compare the complete authenticated selection and assignment before accepting G.
+    /// Reject a job before dispatch if the signed receipt could exceed
+    /// [MAX_ITEM_BYTES]. This conservative bound reserves the maximum
+    /// encoded size of each product length independently, even though the
+    /// byte budget is shared. A particular smaller result might still fit.
     /// Pass the actual input and exact configuration (or None if inapplicable).
     pub fn bind<'a>(
         &'a self,
@@ -308,12 +313,14 @@ impl ExecutionContext {
         if start >= end {
             return Err(Error::InvalidInterval);
         }
-        Ok(Binding {
+        let binding = Binding {
             job: self,
             root: grant,
             digest: sha256(context),
             interval: TimeWindow { start, end },
-        })
+        };
+        binding.check_receipt_capacity()?;
+        Ok(binding)
     }
 }
 
@@ -383,7 +390,7 @@ impl Envelope {
 
 fn authenticate(protected: &[u8], signature: &[u8], key: &PublicKey) -> Result<()> {
     // k256 rejects high-S and parses strict DER in verify_signature.
-    if !(8..=72).contains(&signature.len())
+    if !(8..=MAX_SIGNATURE_BYTES).contains(&signature.len())
         || !matches!(verify_signature(key, protected, signature), Ok(true))
     {
         return Err(Error::BadSignature);
@@ -400,7 +407,46 @@ pub struct Binding<'a> {
     interval: TimeWindow,
 }
 
+fn output(id: &str, digest: &Sha256Hash, size: u64) -> Value {
+    Value::Array(vec![id.into(), bytes(digest), size.into()])
+}
+
 impl<'a> Binding<'a> {
+    fn check_receipt_capacity(&self) -> Result<()> {
+        // Every output contains at least a 32-byte digest. Bound allocation
+        // before building the worst-case receipt with the real encoder.
+        if self.job.deliverable_ids.len() > MAX_ITEM_BYTES / 32 {
+            return Err(Error::TooLarge);
+        }
+        let outputs = self
+            .job
+            .deliverable_ids
+            .iter()
+            .map(|id| output(id, &[0; 32], self.job.limits.max_output_bytes))
+            .collect();
+        let protected = self.receipt(&[0; 32], self.interval.end - 1, outputs)?;
+        Envelope::wrap(&protected, &[0; MAX_SIGNATURE_BYTES])?;
+        Ok(())
+    }
+
+    fn receipt(
+        &self,
+        request_digest: &Sha256Hash,
+        started_at: u64,
+        outputs: Vec<Value>,
+    ) -> Result<Vec<u8>> {
+        encoded(Value::Array(vec![
+            PROFILE.into(),
+            "receipt".into(),
+            bytes(&self.digest),
+            bytes(request_digest),
+            self.job.executor.clone().into(),
+            "executor".into(),
+            started_at.into(),
+            Value::Array(outputs),
+        ]))
+    }
+
     pub fn digest(&self) -> Sha256Hash {
         self.digest
     }
@@ -579,22 +625,11 @@ impl<'a> VerifiedRequest<'a> {
         for (id, product) in job.deliverable_ids.iter().zip(products) {
             let size = u64::try_from(product.len()).map_err(|_| Error::WrongProducts)?;
             remaining = remaining.checked_sub(size).ok_or(Error::WrongProducts)?;
-            outputs.push(Value::Array(vec![
-                id.clone().into(),
-                bytes(&sha256(product)),
-                size.into(),
-            ]));
+            outputs.push(output(id, &sha256(product), size));
         }
-        encoded(Value::Array(vec![
-            PROFILE.into(),
-            "receipt".into(),
-            bytes(&self.grant.binding.digest),
-            bytes(&sha256(self.envelope.wire())),
-            job.executor.clone().into(),
-            "executor".into(),
-            started_at.into(),
-            Value::Array(outputs),
-        ]))
+        self.grant
+            .binding
+            .receipt(&sha256(self.envelope.wire()), started_at, outputs)
     }
 
     /// Sign the retained actual start and products in assignment order.

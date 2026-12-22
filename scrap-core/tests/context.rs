@@ -411,3 +411,34 @@ fn caller_recovers_exact_retry_and_blocks_both_kinds_of_reuse() {
     replaced.jti = "another".into();
     assert_eq!(recover(&produce(&job, &replaced)), "conflict");
 }
+
+#[test]
+fn bind_reserves_room_for_every_product_and_the_full_signature() {
+    let (mut job, root) = job(false);
+    job.deliverable_ids = (0..500).map(|i| format!("d{i}")).collect();
+    let rejected = |job: &ExecutionContext| {
+        let context = job.encode().unwrap();
+        assert_eq!(
+            job.bind(REQUIRED, &context, &root, INPUT, Some(CONFIG))
+                .err(),
+            Some(Error::TooLarge)
+        );
+    };
+    rejected(&job);
+
+    // 397 empty products and five extra ID bytes bring the maximum signed
+    // envelope to exactly 16 KiB. The actual signature length can vary.
+    job.deliverable_ids.truncate(397);
+    job.limits.max_output_bytes = 0;
+    job.deliverable_ids[0].push_str("xxxxx");
+    let q = produce(&job, &root);
+    let empty = vec![&[][..]; job.deliverable_ids.len()];
+    let receipt = q.sign_receipt(119, &empty, &signer(3)).unwrap();
+    let wire = receipt.envelope().wire();
+    q.verify_receipt(wire, 119, &empty).unwrap();
+    let decoded: ciborium::value::Value = scrap_core::decode(wire).unwrap();
+    let sig_len = decoded.as_map().unwrap()[1].1.as_bytes().unwrap().len();
+    assert_eq!(wire.len() - sig_len + 72, MAX_ITEM_BYTES);
+    job.deliverable_ids[0].push('x');
+    rejected(&job);
+}
