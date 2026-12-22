@@ -386,6 +386,138 @@ scrap_error_t scrap_compute_proof_hash(
 /* Get library version string */
 const char *scrap_version(void);
 
+/* Execution profiles. See scrap-ffi/README.md for the trust and timing contract.
+ * This ABI is independent of scrap_version() and the legacy scrap_error_t.
+ * All structures use the platform C ABI with ordinary alignment and no packing.
+ * Zero-initialize before populating fields. Valid descriptors can be reused
+ * across operations. Fields unrelated to the operation are ignored. */
+#define SCRAP_PROFILE_ABI_V1 1u
+
+/* Operations. Every operation also performs BIND. No operation executes work. */
+#define SCRAP_PROFILE_BIND       1u  /* check assignment, policy, C, input, config */
+#define SCRAP_PROFILE_GRANT      2u  /* authenticate G + S */
+#define SCRAP_PROFILE_ADMIT      3u  /* authenticate W at admission */
+#define SCRAP_PROFILE_DISPATCH   4u  /* repeat admission + final time and funding */
+#define SCRAP_PROFILE_HISTORY    5u  /* authenticate W without current time */
+#define SCRAP_PROFILE_RECEIPT    6u  /* history + verify V at retained start */
+
+#define SCRAP_PROFILE_EXECUTION_ONLY 1u
+#define SCRAP_PROFILE_PAID           2u
+
+/* Stable int32_t results. Only OK denotes success for the requested operation. */
+#define SCRAP_PROFILE_OK               0
+#define SCRAP_PROFILE_VERSION       (-100)
+#define SCRAP_PROFILE_INVALID       (-101)
+#define SCRAP_PROFILE_UNSUPPORTED   (-102)
+#define SCRAP_PROFILE_MISSING_TERMS (-103)
+#define SCRAP_PROFILE_MALFORMED     (-104)
+#define SCRAP_PROFILE_SELECTION     (-105)
+#define SCRAP_PROFILE_CONFIRMATION  (-106)
+#define SCRAP_PROFILE_ASSERTION     (-107)
+#define SCRAP_PROFILE_FUNDING       (-108)
+#define SCRAP_PROFILE_ASSIGNMENT    (-109)
+#define SCRAP_PROFILE_INTERVAL      (-110)
+#define SCRAP_PROFILE_TOO_LARGE     (-111)
+#define SCRAP_PROFILE_CONTEXT       (-112)
+#define SCRAP_PROFILE_INPUT         (-113)
+#define SCRAP_PROFILE_CONFIGURATION (-114)
+#define SCRAP_PROFILE_SIGNATURE     (-115)
+#define SCRAP_PROFILE_WRONG_GRANT   (-116)
+#define SCRAP_PROFILE_WRONG_REQUEST (-117)
+#define SCRAP_PROFILE_WRONG_RECEIPT (-118)
+#define SCRAP_PROFILE_EARLY         (-119)
+#define SCRAP_PROFILE_EXPIRED       (-120)
+#define SCRAP_PROFILE_UNCERTAIN     (-121)
+#define SCRAP_PROFILE_PRODUCTS      (-122)
+#define SCRAP_PROFILE_INTERNAL      (-199)
+
+/* Byte lengths exclude terminators. Text is UTF-8. NULL,0 means absent.
+ * For present empty bytes use a non-NULL pointer and length zero. Each list
+ * is an array of views with count elements, NULL permitted for count zero. */
+typedef struct {
+    const uint8_t *data;
+    size_t len;
+} scrap_view_v1_t;
+
+typedef struct {
+    const scrap_view_v1_t *data;
+    size_t count;
+} scrap_views_v1_t;
+
+typedef struct {
+    scrap_view_v1_t customer, order_id;
+    uint64_t revision;
+    scrap_view_v1_t coordinator, task_id, attempt_id, predecessor; /* predecessor optional */
+    scrap_views_v1_t deliverable_ids;
+    scrap_view_v1_t issuer, executor, recipient, input_digest; /* digest 32 bytes */
+    scrap_view_v1_t operation, recipe_version;
+    uint64_t start, deadline, max_output_bytes;
+    scrap_view_v1_t configuration_id, configuration_digest; /* both absent or ID + 32 bytes */
+    uint64_t configuration_revision; /* zero when absent */
+    scrap_views_v1_t external_refs; /* opaque bytes */
+} scrap_assignment_v1_t;
+
+typedef struct {
+    scrap_view_v1_t jti, subject;
+    uint64_t issued_at, expires;
+    uint32_t has_window; /* 0 or 1 */
+    uint64_t window_start, window_end; /* zero when absent */
+    scrap_view_v1_t issuer_key, command_key, executor_key; /* 33 bytes each */
+} scrap_root_v1_t;
+
+typedef struct {
+    scrap_views_v1_t required, supported; /* complete mandatory profiles and supported modes */
+    scrap_view_v1_t terms;
+    uint32_t mode;
+    scrap_view_v1_t payment_hash; /* paid only, 32 bytes */
+    uint64_t amount_msat;         /* paid only, positive */
+    uint32_t timeout_blocks;      /* paid only, positive */
+} scrap_agreement_v1_t;
+
+typedef struct {
+    uint64_t seconds; /* Unix */
+    uint32_t nanos;   /* 0..999999999 */
+} scrap_instant_v1_t;
+
+typedef struct {
+    scrap_instant_v1_t earliest, latest; /* inclusive */
+} scrap_bounds_v1_t;
+
+/* Trusted local policy for paid dispatch only. Return exactly 1 for verified
+ * funding AND sufficient remaining HTLC time for this authenticated W, its
+ * assignment and terms through latest. Use prevalidated records in user_data.
+ * No blocking, side effects, unwinding, longjmp or retention of borrowed W. */
+typedef int32_t (*scrap_funding_v1_t)(const void *user_data,
+                                     scrap_view_v1_t request,
+                                     scrap_instant_v1_t latest);
+
+typedef struct {
+    uint32_t operation;
+    scrap_assignment_v1_t assignment;
+    scrap_root_v1_t root;
+    scrap_agreement_v1_t agreement;
+    scrap_view_v1_t context, input, configuration; /* configuration optional */
+    scrap_view_v1_t grant, selection; /* GRANT only */
+    scrap_view_v1_t request; /* ADMIT, DISPATCH, HISTORY, RECEIPT */
+    scrap_bounds_v1_t admission; /* ADMIT and DISPATCH */
+    scrap_bounds_v1_t dispatch; /* DISPATCH only */
+    scrap_funding_v1_t funded_and_timely;
+    const void *user_data;
+    scrap_view_v1_t receipt; /* RECEIPT only */
+    uint64_t started_at;     /* retained whole Unix seconds */
+    scrap_views_v1_t products; /* actual bytes in deliverable order */
+} scrap_profile_v1_t;
+
+/* Pass SCRAP_PROFILE_ABI_V1 and sizeof(scrap_profile_v1_t). A mismatch
+ * returns VERSION before accessing call. Supply independent trusted policy,
+ * assignment, keys, clock bounds and evidence. All memory stays caller-owned,
+ * initialized, readable and immutable through return, including callbacks.
+ * No output buffers, allocations to release, replay store or side effects.
+ * Reentrant with thread-safe caller inputs. Success never implies delivery,
+ * acceptance, settlement or authorization to bypass external controls. */
+int32_t scrap_profile_verify_v1(uint32_t version, size_t size,
+                                const scrap_profile_v1_t *call);
+
 #ifdef __cplusplus
 }
 #endif

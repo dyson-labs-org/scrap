@@ -3160,6 +3160,11 @@ and [verification instructions](EXECUTION-CONTEXT.md). Existing
 [protected CBOR examples](../test-vectors/computed.json) remain valid.
 The TLV/Schnorr examples below do not encode the context profile.
 
+The [shared execution fixtures](../test-vectors/execution/README.md) publish
+exact inputs, expected categories and caller-owned replay examples for
+legacy paid evidence and the direct service modes. The C adapter calls Rust,
+so agreement demonstrates binding parity only.
+
 Test vectors for interoperability testing. All values in hexadecimal unless noted.
 
 ### 18.1 Token ID Generation
