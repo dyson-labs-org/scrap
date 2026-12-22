@@ -5,7 +5,30 @@ also verify which issuer authorized the exact input, recipe, worker, recipient
 and attempt, who requested it and which executor signed the returned bytes.
 The buyer still decides whether the preview is useful.
 
-## Five-minute walkthrough
+## Two-minute briefing
+
+After running the command below, open the generated `index.html` in a local
+browser. The page works offline without a server, scripts or remote assets.
+For a portable copy, zip the **whole output directory** and extract it before
+opening the page. Preserve the relative paths.
+
+1. Start with the outcome and open the source or either preview.
+2. Follow the timeline through the fence, both denied proposals and the
+   approved replacement. The time diagram separates start authority from
+   the receipt cutoff.
+3. Compare the matching preview digests with the distinct signed receipts.
+   Follow the buyer’s choice across the receiver checkpoints.
+4. Compare the two trust models. Expand the timings or evidence to inspect
+   the underlying records.
+
+[The presenter](pilot/report.rs) fills the [template](index.html) and embeds
+[local styles](report.css) after both measured runs. It uses the in-memory
+trace, saved checkpoints and artifacts from this fixed exercise. It refuses
+inconsistent verification outcomes or mismatched previews and receipts.
+The page is a static, unsigned snapshot. Opening it does not reverify the
+files or detect edits made after generation.
+
+## Operator walkthrough
 
 1. **Run both paths.** Prepare the locked Rust dependency cache once with
    `cargo fetch --locked`. From the repository root, disconnect and run this
@@ -16,7 +39,7 @@ The buyer still decides whether the preview is useful.
    ```
 
 2. **Open `/tmp/delta-07/index.html` locally.** Compare the synthetic estuary
-   and B's accepted preview. Click either image to inspect its original pixels.
+   and B's accepted preview. Click any image to inspect its original pixels.
    [The generator](pilot/image.rs) draws this fictional scene from integer
    coordinates under the repository license. There is no external imagery.
    `box-v1` averages each disjoint 4 × 4 block per channel, rounding down.

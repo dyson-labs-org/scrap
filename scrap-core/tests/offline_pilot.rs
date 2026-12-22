@@ -318,3 +318,108 @@ fn historical_assertion_and_independent_delivery_cutoff() -> Result<()> {
     fs::remove_dir_all(path)?;
     Ok(())
 }
+
+#[test]
+fn report_links_and_values_follow_the_run() -> Result<()> {
+    let path = fresh("presentation");
+    let mut trace = run(&path)?;
+    let html = fs::read_to_string(path.join("index.html"))?;
+    assert_eq!(html, pilot::report::render(&path, &trace)?);
+    for marker in ["href=\"", "src=\""] {
+        for attr in html.split(marker).skip(1) {
+            let value = attr.split('"').next().unwrap();
+            if let Some(id) = value.strip_prefix('#') {
+                assert!(html.contains(&format!("id=\"{id}\"")));
+            } else {
+                assert!(!value.contains([':', '\\']) && !value.starts_with('/'));
+                assert!(path
+                    .join(value)
+                    .canonicalize()?
+                    .starts_with(path.canonicalize()?));
+                assert!(path.join(value).is_file(), "missing {value}");
+            }
+        }
+    }
+    for artifact in [
+        "trace.json",
+        "A/assignment.json",
+        "B/assignment.json",
+        "source.bmp",
+        "recipe.txt",
+        "terms.txt",
+        "A/C.cbor",
+        "B/C.cbor",
+        "A/W.cbor",
+        "B/W.cbor",
+        "A/V.cbor",
+        "B/V.cbor",
+        "A/preview.bmp",
+        "B/preview.bmp",
+        "receiver.json",
+        "receiver-135.json",
+        "receiver-136.json",
+    ] {
+        assert!(html.contains(&format!("href=\"{artifact}\"")));
+    }
+    assert!(!html.contains("<script") && !html.contains("url("));
+    let journal = &trace["execution_only"]["journal"];
+    for event in journal["events"].as_array().unwrap() {
+        assert!(html.contains(&format!("<b>{} s</b>", event["at"])));
+    }
+    for artifact in [
+        "source.bmp",
+        "recipe.txt",
+        "A/preview.bmp",
+        "A/V.cbor",
+        "B/V.cbor",
+    ] {
+        assert!(html.contains(&digest(&fs::read(path.join(artifact))?)));
+    }
+    assert!(html.contains(&format!(
+        "<b>{} s</b>Buyer accepts",
+        journal["accepted"]["at"]
+    )));
+    assert!(html.contains(&format!(
+        "Expires<br>{} s",
+        journal["attempts"][1]["claim"]["assignment"]["root"]["expires"]
+    )));
+    assert!(html.contains(&format!(
+        "Cutoff<br>{} s",
+        trace["receipt_cutoff_exclusive"]
+    )));
+    assert!(html.contains("--expiry:50.00%"));
+    // Changing the report input changes timing and scale, without rerunning the scenario.
+    trace["execution_only"]["elapsed_us"]["to_accept"] = 123456.into();
+    trace["receipt_cutoff_exclusive"] = 145.into();
+    let updated = pilot::report::render(&path, &trace)?;
+    assert!(updated.contains("123456 µs"));
+    assert!(updated.contains("--expiry:40.00%"));
+    fs::remove_dir_all(path)?;
+    Ok(())
+}
+
+#[test]
+fn report_rejects_missing_verification_and_inconsistent_artifacts() -> Result<()> {
+    let path = fresh("incomplete");
+    let trace = run(&path)?;
+    let mut changed = trace.clone();
+    let journal = &mut changed["execution_only"]["journal"];
+    let check = journal["events"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|e| e["attempt"] == "attempt-B" && e["verified_executor_assertion"] == true)
+        .unwrap();
+    check["verified_executor_assertion"] = false.into();
+    // Even a consistent final checkpoint cannot substitute for a positive receipt check.
+    fs::write(path.join("receiver-136.json"), serde_json::to_vec(journal)?)?;
+    assert!(pilot::report::render(&path, &changed).is_err());
+    fs::write(
+        path.join("receiver-136.json"),
+        serde_json::to_vec(&trace["execution_only"]["journal"])?,
+    )?;
+    fs::copy(path.join("A/V.cbor"), path.join("B/V.cbor"))?;
+    assert!(pilot::report::render(&path, &trace).is_err());
+    fs::remove_dir_all(path)?;
+    Ok(())
+}

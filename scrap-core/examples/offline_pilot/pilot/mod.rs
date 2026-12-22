@@ -1,6 +1,7 @@
 pub mod exchange;
 pub mod image;
 pub mod journal;
+pub(crate) mod report;
 
 use exchange::{assignment, digest, identities, Assignment, Request, Role, CUTOFF, TERMS};
 use image::{preview, scene, RECIPE};
@@ -286,6 +287,9 @@ pub fn run(path: &Path) -> Result<Value> {
         "baseline":local,"execution_only":scrap
     });
     snapshot(&path.join("trace.json"), &evidence)?;
-    store(&path.join("index.html"), include_bytes!("../index.html"))?;
+    store(
+        &path.join("index.html"),
+        report::render(path, &evidence)?.as_bytes(),
+    )?;
     Ok(evidence)
 }
