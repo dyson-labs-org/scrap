@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mps:MPSPlanningRequestFile xmlns:mps="urn:ccsds:schema:mo:mps"
+                            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <requestFileHeader>
+    <originator>test-requester</originator>
+    <creationTime>2024-12-31T23:57:00.000</creationTime>
+    <mission>test-mission</mission>
+    <topic>TEST</topic>
+  </requestFileHeader>
+  <requestFileBody>
+    <userReference>preview-07</userReference>
+    <planningPeriod>year-end</planningPeriod>
+    <user>
+      <domainList><domain>test-mission</domain></domainList>
+      <key>test-requester</key>
+      <version>1</version>
+    </user>
+    <description>Schedule a preview of an archived test image</description>
+    <standingOrder>false</standingOrder>
+    <activityList>
+      <activity xsi:type="mps:SimpleActivityDetails">
+        <activityDefinition>
+          <domainList><domain>test-mission</domain></domainList>
+          <key>image-preview</key>
+          <version>3</version>
+        </activityDefinition>
+      </activity>
+    </activityList>
+  </requestFileBody>
+</mps:MPSPlanningRequestFile>
