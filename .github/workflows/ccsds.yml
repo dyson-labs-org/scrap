@@ -41,3 +41,12 @@ jobs:
             /usr/bin/env -i PATH=/usr/bin:/bin LD_LIBRARY_PATH="$pythonLocation/lib" \
             SCRAP_SCHEMA_DIR="$RUNNER_TEMP/pins" \
             "$RUNNER_TEMP/venv/bin/python" -B -m ground.regression
+      - name: Check the local Annex assessment and exchange kit
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -B -m unittest ground.conformance.test_record
+          sudo /usr/bin/unshare --net -- /usr/bin/setpriv \
+            --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs \
+            /usr/bin/env -i PATH=/usr/bin:/bin LD_LIBRARY_PATH="$pythonLocation/lib" \
+            SCRAP_SCHEMA_DIR="$RUNNER_TEMP/pins" \
+            "$RUNNER_TEMP/venv/bin/python" -B -m ground.conformance "$RUNNER_TEMP/kit"
+          (cd "$RUNNER_TEMP/kit" && sha256sum -c SHA256SUMS)

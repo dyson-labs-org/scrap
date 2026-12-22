@@ -7,6 +7,8 @@ and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) meanings. Selection,
 restrictions and hold decisions below are SCRAP rules unless attributed to
 a source.
 
+See the [v1 implementation assessment](../ground/conformance/README.md) for tested directions and exceptions.
+
 ## 1. Select each interface independently
 
 A partner MAY exchange only files, only use a negotiated service, or implement
