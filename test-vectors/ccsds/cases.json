@@ -1,0 +1,33 @@
+{
+  "grant_seconds": [1735689599, 1735689601],
+  "defaultTimeSystem": "UTC",
+  "bounds": [
+    ["2024-366T23:59:59Z", "2024-12-31T23:59:59.000"],
+    ["2025-001T00:00:01Z", "2025-01-01T00:00:01.000"]
+  ],
+  "samples": [
+    {"case":"start", "code_b":"2024-366T23:59:59Z", "mps":"2024-12-31T23:59:59.000", "error_ns":0, "expect":"inside"},
+    {"case":"before-start", "code_b":"2024-366T23:59:58.999Z", "mps":"2024-12-31T23:59:58.999", "error_ns":0, "expect":"outside"},
+    {"case":"rollover", "code_b":"2025-001T00:00:00.001Z", "mps":"2025-01-01T00:00:00.001", "timeSystem":"UTC", "error_ns":1000000, "expect":"inside"},
+    {"case":"last-ns", "code_b":"2025-001T00:00:00.999999999Z", "mps":"2025-01-01T00:00:00.999999999", "digits":9, "error_ns":0, "expect":"inside"},
+    {"case":"end", "code_b":"2025-001T00:00:01Z", "mps":"2025-01-01T00:00:01.000", "error_ns":0, "expect":"outside"},
+    {"case":"start-overlap", "code_b":"2024-366T23:59:59Z", "mps":"2024-12-31T23:59:59.000", "error_ns":1, "expect":"hold"},
+    {"case":"end-overlap", "code_b":"2025-001T00:00:00.999Z", "mps":"2025-01-01T00:00:00.999", "error_ns":1000000, "expect":"hold"},
+    {"case":"unbounded", "code_b":"2025-001T00:00:00Z", "error_ns":null, "expect":"hold"},
+    {"case":"lossy-ms", "code_b":"2024-366T23:59:59.000000001Z", "error_ns":0, "expect":"precision"},
+    {"case":"extra-digits", "code_b":"2025-001T00:00:00.1234567890Z", "error_ns":0, "expect":"invalid"},
+    {"case":"non-leap-year", "code_b":"2025-366T00:00:00Z", "error_ns":0, "expect":"invalid"},
+    {"case":"invalid-separator", "code_b":"2025-001T00:00:00X123Z", "error_ns":0, "expect":"invalid"},
+    {"case":"missing-Z", "code_b":"2025-001T00:00:00", "error_ns":0, "expect":"invalid"},
+    {"case":"leap-second", "code_b":"2016-366T23:59:60Z", "error_ns":0, "expect":"invalid"},
+    {"case":"unsupported-explicit", "code_b":"2025-001T00:00:00Z", "timeSystem":"TAI", "error_ns":0, "expect":"system"},
+    {"case":"unsupported-default", "code_b":"2025-001T00:00:00Z", "default":"GPS", "error_ns":0, "expect":"system"},
+    {"case":"missing-default", "code_b":"2025-001T00:00:00Z", "default":null, "error_ns":0, "expect":"system"}
+  ],
+  "windows": [
+    {"case":"intersection", "track":["2024-366T23:59:58.500Z","2025-001T00:00:00.250Z"], "expect":["2024-366T23:59:59Z","2025-001T00:00:00.25Z"]},
+    {"case":"fractional-interior", "track":["2024-366T23:59:59.100Z","2025-001T00:00:00.900Z"], "expect":["2024-366T23:59:59.1Z","2025-001T00:00:00.9Z"]},
+    {"case":"wider-proposal", "track":["2024-366T23:59:59.100Z","2025-001T00:00:00.900Z"], "proposal":["2024-366T23:59:59Z","2025-001T00:00:01Z"], "expect":"hold"},
+    {"case":"no-overlap", "track":["2025-001T00:00:01Z","2025-001T00:00:02Z"], "expect":"hold"}
+  ]
+}

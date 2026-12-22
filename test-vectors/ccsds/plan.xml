@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mps:MPSPlanFile xmlns:mps="urn:ccsds:schema:mo:mps"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <planFileHeader>
+    <originator>test-planner</originator>
+    <mission>test-mission</mission>
+    <topic>TEST</topic>
+  </planFileHeader>
+  <planFileBody>
+    <identity>
+      <domainList><domain>test-mission</domain></domainList>
+      <key>plan-41</key>
+      <version>2</version>
+    </identity>
+    <isPatchPlan>false</isPatchPlan>
+    <information>
+      <originator>test-planner</originator>
+      <productionTime>2024-12-31T23:59:00.000</productionTime>
+      <description>Empty test plan using the agreed UTC default</description>
+      <validityStart>2024-12-31T23:59:59.000</validityStart>
+      <validityEnd>2025-01-01T00:00:01.000</validityEnd>
+      <planPeriodStart xsi:type="mps:TimeTrigger">
+        <time>2024-12-31T23:59:59.000</time>
+        <triggerTime>2024-12-31T23:59:59.000</triggerTime>
+      </planPeriodStart>
+      <planPeriodEnd xsi:type="mps:TimeTrigger">
+        <time>2025-01-01T00:00:01.000</time>
+        <triggerTime>2025-01-01T00:00:01.000</triggerTime>
+      </planPeriodEnd>
+    </information>
+    <items/>
+    <isAlternate>false</isAlternate>
+    <status>RELEASED</status>
+  </planFileBody>
+</mps:MPSPlanFile>
