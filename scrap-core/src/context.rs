@@ -40,8 +40,8 @@
 //!
 //! # Composing other agreements
 //!
-//! A future payment-mode verifier (#19) must authenticate the full required
-//! profile set and enforce the mode and terms separately for this exact
+//! Use [crate::mode] for mode-bound assignments. It checks the full required
+//! profile set and enforces the mode and terms separately for this exact
 //! attempt. Only after accounting for every mandatory rule may it pass
 //! the two context-layer profiles to `bind`. Never filter unknown requirements
 //! to make a selection pass. Context success supplies no payment decision.
@@ -143,7 +143,7 @@ pub struct GrantRef<'a> {
     pub digest: Sha256Hash,
 }
 
-fn bytes(data: &[u8]) -> Value {
+pub(crate) fn bytes(data: &[u8]) -> Value {
     Value::Bytes(data.to_vec())
 }
 
@@ -346,7 +346,7 @@ impl Envelope {
         ]))
     }
 
-    fn sign(protected: Vec<u8>, signer: &dyn Signer, key: &PublicKey) -> Result<Self> {
+    pub(crate) fn sign(protected: Vec<u8>, signer: &dyn Signer, key: &PublicKey) -> Result<Self> {
         let signature = signer
             .sign_digest(&sha256(&protected))
             .map_err(|_| Error::Signing)?;
@@ -360,6 +360,14 @@ impl Envelope {
     // Only the outer map needs parsing. Every approved protected array is
     // fully determined by trusted records and earlier authenticated links.
     fn verify(wire: &[u8], expected: &[u8], key: &PublicKey, mismatch: Error) -> Result<Self> {
+        let envelope = Self::authenticate(wire, key)?;
+        if envelope.protected != expected {
+            return Err(mismatch);
+        }
+        Ok(envelope)
+    }
+
+    pub(crate) fn authenticate(wire: &[u8], key: &PublicKey) -> Result<Self> {
         if wire.is_empty() {
             return Err(Error::MissingBinding);
         }
@@ -378,9 +386,6 @@ impl Envelope {
             return Err(Error::Encoding);
         }
         authenticate(protected, signature, key)?;
-        if protected != expected {
-            return Err(mismatch);
-        }
         Ok(Self {
             wire: wire.to_vec(),
             protected: protected.clone(),
