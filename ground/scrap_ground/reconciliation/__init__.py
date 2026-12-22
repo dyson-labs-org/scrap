@@ -303,6 +303,19 @@ class Journal:
                     and task.revision > old["revision"],
                     "wrong order or stale revision",
                 )
+                # Every revision shares one physical effect. Renaming its task
+                # cannot turn a backup into a primary, drop required scheduling,
+                # or enlarge the remaining authority to try again.
+                require(
+                    old["primary"] == task.primary
+                    and old["issuer"] == task.issuer
+                    and old["post_downlink"] == task.post_downlink
+                    and (old["package"] is None or task.package is not None)
+                    and (old["activity"] is None or task.activity == old["activity"])
+                    and (old["repeatable"] or not task.repeatable)
+                    and task.replacements <= old["replacements"],
+                    "changed authority or relaxed effect policy",
+                )
                 require(
                     all(
                         t["task"] != task.task and t["deliverable"] != task.deliverable
@@ -388,10 +401,10 @@ class Journal:
             require(
                 a.predecessor == (prior if same_task else None), "wrong predecessor"
             )
-            count = sum(
-                row["task"] == a.task.task for row in state["attempts"].values()
+            require(
+                len(state["attempts"]) <= a.task.replacements,
+                "replacement budget exhausted",
             )
-            require(count <= a.task.replacements, "replacement budget exhausted")
             for row in state["attempts"].values():
                 if row["status"] != "prevented":
                     require(

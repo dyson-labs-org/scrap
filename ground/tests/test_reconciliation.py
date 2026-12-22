@@ -626,8 +626,6 @@ class Recovery(Case):
             revision=2,
             task="new",
             deliverable="new-image",
-            post_downlink=True,
-            repeatable=True,
         )
         self.db.order(changed)
         self.restart()
@@ -641,6 +639,60 @@ class Recovery(Case):
         self.blocked(self.db.claim, newer, NOW)
         self.db.fence("a", "no prior execution and stopped", no_effect=True)
         self.assertEqual(self.db.claim(newer, NOW), "claimed")
+
+    def test_new_revision_cannot_rename_backup_or_refill_attempts(self):
+        task = replace(TASK, post_downlink=True, repeatable=True)
+        self.db.order(task)
+        first = proof(task)
+        self.approved(first)
+        self.db.dispatch(first, lambda: NOW)
+        self.db.fence("a", "no future start")
+        self.restart()
+        revised = replace(task, revision=2, task="second", deliverable="new")
+        self.blocked(self.db.order, replace(revised, primary="backup"))
+        self.blocked(self.db.order, replace(revised, replacements=2))
+        self.db.order(revised)
+        backup = proof(revised, "b", worker="backup")
+        self.blocked(self.db.approve, backup.assignment)
+        exact = (revised.input_digest, "backup", "b")
+        self.blocked(self.db.approve, backup.assignment, release=exact)
+        self.db.approve(backup.assignment, release=exact, permission=exact)
+        self.assertEqual(self.db.claim(backup, NOW), "claimed")
+        self.db.dispatch(backup, lambda: NOW)
+        self.db.fence("b", "no future start")
+        third = replace(task, revision=3, task="third", deliverable="third-image")
+        self.db.order(third)
+        another = proof(third, "c")
+        self.db.approve(another.assignment)
+        self.blocked(self.db.claim, another, NOW)
+
+    def test_revision_cannot_strip_schedule_or_change_authority(self):
+        self.db.order(replace(TASK, package="alpha", activity=ACTIVITY))
+        newer = replace(
+            TASK,
+            revision=2,
+            task="second",
+            deliverable="new",
+            package="beta",
+            activity=ACTIVITY,
+        )
+        for invalid in (
+            replace(newer, package=None),
+            replace(newer, activity=None),
+            replace(newer, activity="other"),
+            replace(newer, issuer="other"),
+            replace(newer, package=None, activity=None, post_downlink=True),
+        ):
+            self.blocked(self.db.order, invalid)
+        self.db.order(newer)
+        self.blocked(self.db.references, NOW)
+
+    def test_revision_cannot_promote_repeatability(self):
+        task = replace(TASK, post_downlink=True)
+        self.db.order(task)
+        newer = replace(task, revision=2, task="second", deliverable="new")
+        self.blocked(self.db.order, replace(newer, repeatable=True))
+        self.blocked(self.db.order, replace(newer, post_downlink=False))
 
     def test_delegation_attenuation_and_exclusive_transfer(self):
         root = Parent(

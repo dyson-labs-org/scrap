@@ -127,6 +127,12 @@ recover historical outcomes are required even after expiry.
   on retries. Use fresh authority, attempt ID and immediate predecessor
   for a replacement of the same task. A new task has no same-task
   predecessor. Preserve the prior effect barrier across revisions.
+  All claims in this single-effect journal count toward one original try
+  plus the approved replacement budget. Revisions MUST NOT increase that
+  budget or promote non-repeatable work to repeatable. Keep the primary
+  worker, issuer and post-downlink classification fixed. Retain every
+  required activity key and package dependency. Selecting a different
+  package requires a new confirmed allocation and exact assignment.
 * Only explicitly marked standalone post-downlink compute may change
   workers here. Independently authenticate both input-owner release and
   backup-provider permission for the exact input digest, worker and new
