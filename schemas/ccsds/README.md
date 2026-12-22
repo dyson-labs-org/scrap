@@ -20,7 +20,7 @@ CDE, trajectory, antenna and functional resource dependencies, MAL types
 and the two DDOR examples. The check stages verified bytes only and ignores
 instance schema hints. A missing or changed dependency fails the run.
 
-The matching control edits an in-memory copy for the reference comparison
-alone. No partner data is repaired. Only the two original sample documents
-and the synthetic control undergo instance validation. Compiling MPS schemas
-does not demonstrate file exchange or live service support.
+In-memory controls vary the reference, spacecraft and usage marking.
+The test also checks the omitted handover default, rejects a namespace
+change and validates the [sample plan](../../test-vectors/ccsds/plan.xml).
+These checks establish neither peer exchange nor live service support.

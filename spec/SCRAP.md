@@ -136,6 +136,9 @@ See [../research/CNC_RESEARCH.md](../research/CNC_RESEARCH.md) §7 "Gap Analysis
 
 ### 1.6 Service Discovery and Token Issuance
 
+The [ground interoperability appendix](CCSDS.md) is optional. Its
+exchange roles are independent of single-use execution and payment.
+
 Service discovery and token issuance occur **before** the on-orbit protocol:
 
 - Operators run internet-accessible **Operator API** endpoints
@@ -543,7 +546,11 @@ extends authority.
 **Implementation boundary.** The current `scrap-core/src/token.rs` validator
 checks `now > exp` when supplied a clock, permits equality, does not enforce
 the window and checks parent attenuation only with a supplied parent.
-Success there is insufficient. A caller of a narrower verifier such as that
+The Rust `Constraints` type in `scrap-core/src/types.rs` does not retain
+unknown fields such as `max_tasks` or `max_delegation_depth`. Check the
+original authenticated constraints before any lossy decoding. Reject
+unsupported requirements. Success in that validator is insufficient.
+A caller of a narrower verifier such as that
 proposed in PR #5 MUST enforce the final interval and durable checks and
 decline unsupported features, including delegated grants if unsupported.
 The [computed vectors](../test-vectors/computed.json) retain their original
@@ -936,7 +943,7 @@ When tasks must route through multiple satellites, each hop creates a delegation
 
 ### 5.2 Delegation Token Structure
 
-Delegation tokens use the same TLV format as root tokens, with additional fields
+In the illustrative TLV exchange, delegation tokens use the same TLV format as root tokens, with additional fields
 for chain verification. The delegating satellite signs the token.
 
 ```
@@ -978,7 +985,16 @@ link in the chain.
 3. **Expiration Inheritance**: Child expiration must be $\leq$ parent
 4. **Maximum Depth**: Root token specifies `max_delegation_depth`
 
-For §2.7, verify every link, signature, issuer-to-subject transition,
+For §2.7 CBOR grants a root MUST be `SAT-CAP` without `prf`, with
+`chn` absent or zero. A child MUST be `SAT-CAP-DEL` with `prf` equal
+to the parent's `jti`, unchanged `aud` and explicit `chn` exactly one
+greater than the parent's depth. The root's signed `cns` extension
+`max_delegation_depth` MUST explicitly permit that depth (positive
+integer, counting links from the root). Absent, zero or unsupported
+permission allows no delegation. Apply any tighter inherited limit.
+Reject an invalid chain even if the leaf signature verifies.
+
+Verify every link, signature, issuer-to-subject transition,
 audience, depth and constraint against trusted policy back to the root.
 Resolve `prf` to exactly one authenticated parent in the chain, including
 its issuer. Reject cycles, missing links, unsupported limits, ambiguous
@@ -1695,7 +1711,7 @@ Only the durable record determines whether an attempt can start.
 |-----------|-------------|-------|
 | **CPU** | ARM Cortex-A class | Schnorr, SHA256 |
 | **RAM** | 64 MB minimum | Channel state, token cache |
-| **Storage** | 10 MB | Channels, used token_id cache |
+| **Storage** | 10 MB | Channels and durable claim journal (§10.4) |
 | **RNG** | Hardware TRNG | Key/nonce generation |
 | **Clock** | See timing requirements below | HTLC timeouts |
 

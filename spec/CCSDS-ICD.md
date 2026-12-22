@@ -10,7 +10,7 @@ Mark unused roles explicitly unsupported. See the [ground profile](CCSDS.md).
 | Peers | Legal and operational identities, endpoint IDs, credential bindings, trust roots, key rollover and revocation process |
 | Scope | Mission, service agreement reference, permitted operations and data uses, excluded actions, command authority owner |
 | Environment | Test or operational, isolated endpoints, credentials, stores and routing. Record accepted SMURF and SPDF usage values and authenticated MPS environment |
-| Identity mapping | Spacecraft aliases and canonical node IDs, sites, apertures, planner domain and default rules, provider and customer namespaces, owners of the mapping to each order revision and task |
+| Identity mapping | Spacecraft aliases and canonical node IDs, sites, apertures, handover restrictions, planner domain and default rules, provider and customer namespaces, owners of the mapping to each order revision and task |
 | Data handling | Required markings, classification, allowed recipients, access controls and audit responsibility |
 | Transfer | Protocol and addresses, mutual authentication, integrity and confidentiality controls, replay window, size and resource limits, outage procedure |
 | XML | Exact roots and namespace URIs, releases, XSD entry points, local dependency manifest hashes, allowed extension types, parser restrictions and negative tests |
@@ -34,7 +34,7 @@ record supported optional content, revisions, constraints and defaults.
 
 ## Example test agreement excerpt
 
-Test planner P produces 529.1-B-1 F.3 files for consumer C. The selected root
+In [test-42](../test-vectors/ccsds/exchange.json), test planner P produces 529.1-B-1 F.3 files for consumer C. The selected root
 is `MPSPlanFile`. Only full plans with absolute time triggers are accepted.
 Use [the pinned MPS 1.0 set](../schemas/ccsds/README.md), UTC default,
 millisecond MAL::Time, domain `test-mission` and isolated test credentials.

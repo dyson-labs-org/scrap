@@ -48,17 +48,18 @@ def write_json(filename: str, data: dict) -> Path:
     ensure_dir(EXAMPLES_DIR)
     path = EXAMPLES_DIR / filename
     with open(path, "w") as f:
-        json.dump(data, f, indent=2, default=lambda x: x.hex() if isinstance(x, bytes) else str(x))
+        json.dump(
+            data,
+            f,
+            indent=2,
+            default=lambda x: x.hex() if isinstance(x, bytes) else str(x),
+        )
     return path
 
 
 def generate_capability_token():
     """Generate a valid capability token example."""
-    header = {
-        "alg": "ES256K",
-        "typ": "SAT-CAP",
-        "enc": "CBOR"
-    }
+    header = {"alg": "ES256K", "typ": "SAT-CAP", "enc": "CBOR"}
 
     payload = {
         "iss": "OPERATOR-TEST",
@@ -66,15 +67,13 @@ def generate_capability_token():
         "aud": "SATELLITE-2-12346",
         "iat": 1705320000,
         "exp": 1705406400,
-        "jti": "test-imaging-001",
+        "jti": "structural-root-1",
         "cap": ["cmd:imaging:msi", "cmd:downlink:starlink"],
         "cns": {
             "max_area_km2": 1000,
-            "geographic_bounds": {
-                "lat_min": -60.0,
-                "lat_max": 60.0
-            }
-        }
+            "max_delegation_depth": 1,
+            "geographic_bounds": {"lat_min": -60.0, "lat_max": 60.0},
+        },
     }
 
     # Placeholder signature (72 bytes DER)
@@ -82,7 +81,7 @@ def generate_capability_token():
 
     token = {
         "protected": cbor2.dumps({"header": header, "payload": payload}),
-        "signature": signature
+        "signature": signature,
     }
 
     write_cbor("capability_token.cbor", token)
@@ -92,11 +91,7 @@ def generate_capability_token():
 
 def generate_delegation_token():
     """Generate a delegated capability token."""
-    header = {
-        "alg": "ES256K",
-        "typ": "SAT-CAP-DEL",
-        "chn": 1
-    }
+    header = {"alg": "ES256K", "typ": "SAT-CAP-DEL", "chn": 1}
 
     payload = {
         "iss": "SATELLITE-1-12345",
@@ -104,8 +99,8 @@ def generate_delegation_token():
         "aud": "SATELLITE-2-12346",
         "iat": 1705320100,
         "exp": 1705406400,
-        "jti": "test-imaging-001-del-1",
-        "prf": "test-imaging-001",  # Parent token
+        "jti": "structural-root-1-del-1",
+        "prf": "structural-root-1",  # Parent token
         "cap": ["cmd:imaging:msi"],  # Subset of parent caps
         "cns": {
             "max_area_km2": 500  # More restrictive than parent
@@ -129,10 +124,12 @@ def generate_bound_task_request():
     # Embed the existing signed bytes verbatim. Binding signatures remain placeholders.
     vectors = EXAMPLES_DIR.parents[1] / "test-vectors" / "computed.json"
     grant = json.loads(vectors.read_text())["capability_token"]["computed"]
-    capability_token_cbor = cbor2.dumps({
-        "protected": bytes.fromhex(grant["protected_hex"]),
-        "signature": bytes.fromhex(grant["protected_signature_der_hex"]),
-    })
+    capability_token_cbor = cbor2.dumps(
+        {
+            "protected": bytes.fromhex(grant["protected_hex"]),
+            "signature": bytes.fromhex(grant["protected_signature_der_hex"]),
+        }
+    )
 
     payment_hash = bytes.fromhex(
         "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
@@ -143,7 +140,7 @@ def generate_bound_task_request():
         "payment_hash": payment_hash,
         "payment_amount_msat": 10000000,
         "htlc_timeout_blocks": 336,
-        "binding_sig": bytes(72)
+        "binding_sig": bytes(72),
     }
 
     write_cbor("bound_task_request.cbor", request)
@@ -166,9 +163,9 @@ def generate_execution_proof():
             "data_size_bytes": 2147483648,  # 2 GB
             "data_format": "GeoTIFF",
             "coverage_km2": 950.5,
-            "sensor_mode": "MSI_ALL_BANDS"
+            "sensor_mode": "MSI_ALL_BANDS",
         },
-        "executor_sig": bytes(72)
+        "executor_sig": bytes(72),
     }
 
     write_cbor("execution_proof.cbor", proof)
@@ -191,10 +188,10 @@ def generate_dispute_message():
             ),
             "actual_output_hash": bytes.fromhex(
                 "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
-            )
+            ),
         },
         "timestamp": 1705325000,
-        "customer_sig": bytes(72)
+        "customer_sig": bytes(72),
     }
 
     write_cbor("dispute_message.cbor", dispute)
@@ -210,7 +207,7 @@ def generate_task_responses():
         "task_jti": "test-imaging-001",
         "accepted_at": 1705320200,
         "estimated_completion": 1705321800,
-        "executor_sig": bytes(72)
+        "executor_sig": bytes(72),
     }
     write_cbor("task_accepted.cbor", accepted)
 
@@ -220,7 +217,7 @@ def generate_task_responses():
         "rejected_at": 1705320200,
         "reason": "CAPABILITY_DENIED",
         "detail": "Requested cmd:propulsion:thrust not in token capabilities",
-        "executor_sig": bytes(72)
+        "executor_sig": bytes(72),
     }
     write_cbor("task_rejected.cbor", rejected)
 
@@ -231,8 +228,8 @@ def generate_task_responses():
         "data_location": {
             "method": "data_relay",
             "relay_satellite": "EDRS-C",
-            "estimated_delivery": 1705322000
-        }
+            "estimated_delivery": 1705322000,
+        },
     }
     write_cbor("task_completed.cbor", completed)
 
@@ -242,7 +239,7 @@ def generate_task_responses():
         "failed_at": 1705321500,
         "reason": "INSTRUMENT_FAULT",
         "detail": "MSI detector A temperature exceeded limit",
-        "executor_sig": bytes(72)
+        "executor_sig": bytes(72),
     }
     write_cbor("task_failed.cbor", failed)
 
@@ -257,7 +254,7 @@ def generate_isl_message():
         "sequence": 42,
         "timestamp": 1705320100,
         "payload": generate_bound_task_request(),
-        "hmac": bytes(32)
+        "hmac": bytes(32),
     }
 
     write_cbor("isl_tasklib_message.cbor", msg)
@@ -271,7 +268,7 @@ def generate_lightning_wrapper():
     wrapper = {
         "bolt_msg_type": 128,
         "bolt_payload": bytes(100),  # Placeholder HTLC message
-        "channel_id": bytes(32)
+        "channel_id": bytes(32),
     }
 
     write_cbor("lightning_wrapper.cbor", wrapper)
@@ -289,11 +286,11 @@ def generate_heartbeat():
                 "local_balance_msat": 50000000,
                 "remote_balance_msat": 50000000,
                 "pending_htlcs": 1,
-                "state": "ACTIVE"
+                "state": "ACTIVE",
             }
         ],
         "pending_htlcs": 1,
-        "queue_depth": 3
+        "queue_depth": 3,
     }
 
     write_cbor("heartbeat.cbor", heartbeat)

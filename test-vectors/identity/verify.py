@@ -122,7 +122,36 @@ def run(scenario, snapshot):
     check(name, accepted, scenario.get("accepted", {}))
 
 
+def check_delegation():
+    """One-link structural controls, assuming authenticated subjects and claims."""
+    root = {"typ": "SAT-CAP", "jti": "r", "aud": "device", "max_delegation_depth": 1}
+    child = {"typ": "SAT-CAP-DEL", "prf": "r", "aud": "device", "chn": 1}
+
+    def permits(parent, leaf):
+        limit = parent.get("max_delegation_depth")
+        return (
+            parent["typ"] == "SAT-CAP"
+            and "prf" not in parent
+            and parent.get("chn", 0) == 0
+            and type(limit) is int
+            and limit >= 1
+            and leaf["typ"] == "SAT-CAP-DEL"
+            and leaf.get("prf") == parent["jti"]
+            and leaf.get("chn") == 1
+            and leaf["aud"] == parent["aud"]
+        )
+
+    check("delegation permitted", permits(root, child), True)
+    for patch in ({"prf": "x"}, {"chn": 1}, {"max_delegation_depth": 0}):
+        check(str(patch), permits(root | patch, child), False)
+    for patch in ({"prf": "x"}, {"aud": "other"}, {"chn": 2}, {"typ": "SAT-CAP"}):
+        check(str(patch), permits(root, child | patch), False)
+    del root["max_delegation_depth"]
+    check("no permission", permits(root, child), False)
+
+
 def main():
+    check_delegation()
     cases = json.loads(Path(__file__).with_name("cases.json").read_text())
     check("profile", cases["profile"], "scrap-attempt/1")
     for case in cases["time_cases"]:

@@ -42,11 +42,23 @@ def check(root):
     spdf = xml.XMLSchema(parse(base / "902x04b01-SPDF.xsd"))
     smurf.assertValid(request)
     spdf.assertValid(package)
-    req_id = request.find(f"{{{CSSM}}}newOnlineSrvPkgReq").attrib["serviceReqID"]
+    origin = request.find(f"{{{CSSM}}}newOnlineSrvPkgReq")
+    req_id = origin.attrib["serviceReqID"]
+    usage = package.find(f"{{{CSSM}}}servicePkgHeader")
+    header = request.find(f"{{{CSSM}}}srvMgtUtilReqHeader")
     body = package.find(f"{{{CSSM}}}servicePkgBody")
 
-    def correlates():
-        return body.attrib["serviceReqRef"] == req_id
+    def correlates(station_switch=False):
+        # This fixture covers only the no-handover request in one test agreement.
+        if station_switch and origin.find(f".//{{{CSSM}}}handover") is None:
+            return False
+        return (
+            header.attrib["utilizationReqStatus"] == "TEST"
+            and usage.attrib["servicePkgUsage"] == "INTERFACE-TEST"
+            and origin.attrib["serviceAgreementRef"] == "Service_Agreement_for_MEX"
+            and body.attrib["spaceUserNode"] == origin.attrib["spaceUserNode"]
+            and body.attrib["serviceReqRef"] == req_id
+        )
 
     if correlates():
         raise ValueError("expected published DDOR mismatch")
@@ -55,6 +67,18 @@ def check(root):
     spdf.assertValid(package)
     if not correlates():
         raise ValueError("matching control failed")
+    if correlates(station_switch=True):
+        raise ValueError("omitted handover cannot permit station switch")
+    for element, key, conflict in (
+        (body, "spaceUserNode", "other"),
+        (usage, "servicePkgUsage", "OPERATIONAL"),
+    ):
+        original = element.attrib[key]
+        element.set(key, conflict)
+        spdf.assertValid(package)
+        if correlates():
+            raise ValueError(f"mismatched {key} accepted")
+        element.set(key, original)
     request.getroot().tag = f"{{{CSSM}:1.0.0}}srvMgtUtilReq"
     if smurf.validate(request):
         raise ValueError("unexpected namespace accepted")

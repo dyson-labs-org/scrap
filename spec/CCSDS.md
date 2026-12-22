@@ -140,8 +140,9 @@ this profile.
 
 For MPS, configure `defaultTimeSystem` explicitly (529.1 §4.4.1 and A3.1,
 C.2). Use the applicable request or plan `timeSystem` when present, otherwise
-the configured default. This subset requires UTC for both. Hold an unsupported
-identifier or missing configuration. Never infer UTC from the host, a missing
+the configured default. This subset requires UTC for both. Reject an unsupported time system at
+negotiation or file validation. Hold any dependent conversion and
+dispatch if the system is unsupported or configuration is missing. Never infer UTC from the host, a missing
 zone or an empty identifier. Use the field's declared type (§7.3.2.1–2).
 
 Validate calendar and clock fields independently of XSD patterns. Reject
@@ -205,6 +206,6 @@ match the example grant. No code derives a grant from this plan.
 Run the [separate schema checks](../schemas/ccsds/README.md) against the
 pinned DDOR pair. The tagged request uses `MEX-DDOR-Service-Request-0001`
 while the package references `MEX-Service-Request-0001`. Both documents
-validate individually. Reject their association per table 3-2. The synthetic
-matching control tests only that relationship. These fixtures exercise
-selected rules, without demonstrating a live service or partner exchange.
+validate individually. Reject their association per table 3-2. Synthetic
+controls also check the spacecraft, test environment and omitted handover.
+These fixtures exercise selected rules, without demonstrating a live service or partner exchange.

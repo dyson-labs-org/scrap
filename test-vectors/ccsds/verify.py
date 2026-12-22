@@ -3,6 +3,7 @@
 import json
 import re
 from datetime import date, timedelta
+from hashlib import sha256
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -77,11 +78,46 @@ def window(row, start, end):
     return [render(a), render(b)]
 
 
+def check_exchange(plan):
+    """Model the ICD test agreement after transport authentication and XSD checks."""
+    agreement = json.loads((HERE / "exchange.json").read_text())
+    steps = agreement.pop("steps")
+    identity = plan.find("planFileBody/identity")
+    assert agreement["plan"] == [
+        identity.findtext("domainList/domain"),
+        identity.findtext("key"),
+        int(identity.findtext("version")),
+    ]
+    assert plan.findtext("planFileBody/status") == "RELEASED"
+    payload = (HERE / "plan.xml").read_bytes()
+    recorded = {}
+    for changes, expected in steps:
+        event = dict(agreement, exchange_id="first", sequence=1, authenticated=True)
+        event.update(changes)
+        key = event["exchange_id"]
+        data = payload + (b" " if event.get("changed_bytes") else b"")
+        descriptor = event["sequence"], sha256(data).digest()
+        if not event["authenticated"] or any(
+            event[k] != v for k, v in agreement.items()
+        ):
+            result = "reject"
+        elif key in recorded:
+            result = "repeat-ack" if recorded[key] == descriptor else "conflict"
+        elif event["sequence"] != len(recorded) + 1:
+            result = "hold"
+        else:
+            recorded[key] = descriptor
+            result = "record-plan"
+        if result != expected:
+            raise AssertionError((changes, result, expected))
+
+
 def main():
     data = json.loads((HERE / "cases.json").read_text())
     start, end = (second * NS for second in data["grant_seconds"])
     # Only read the trusted, checked-in example. Peer XML handling belongs to #22.
     plan = ElementTree.parse(HERE / "plan.xml").getroot()
+    check_exchange(plan)
     info = plan.find("planFileBody/information")
     if (
         info is None
@@ -111,4 +147,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("run without -O to enable checks")
     main()
