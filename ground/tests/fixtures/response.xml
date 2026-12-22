@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mps:MPSPlanningResponseFile xmlns:mps="urn:ccsds:schema:mo:mps">
+  <responseFileHeader>
+    <originator>test-planner</originator>
+    <creationTime>2024-12-31T23:58:00.000</creationTime>
+    <mission>test-mission</mission>
+    <topic>TEST</topic>
+  </responseFileHeader>
+  <responseFileBody>
+    <instance>
+      <domainList><domain>test-mission</domain></domainList>
+      <key>planning-request-93</key>
+      <version>1</version>
+    </instance>
+    <userReference>preview-07</userReference>
+    <status>ACCEPTED</status>
+  </responseFileBody>
+</mps:MPSPlanningResponseFile>
