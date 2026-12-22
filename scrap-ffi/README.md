@@ -26,8 +26,9 @@ go into a temporary C include file. The runner compiles the
 strict C11 warnings, links the actual shared library, runs both and compares
 the profile transcript against Rust. The last line reports 23 matching
 decisions. Boundary checks exercise inputs that safe Rust cannot express.
-This is a focused example for issue #20. The broader parity suite belongs
-to issue #21. All signing keys and funding records here are test data.
+This is a focused example for issue #20. The [versioned parity suite](../test-vectors/execution/README.md)
+also checks both entry points against published expectations. Run
+`python3 -B test-vectors/execution/check.py` from the root. All signing keys and funding records here are test data.
 
 ## Calling convention
 

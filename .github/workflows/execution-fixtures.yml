@@ -1,0 +1,35 @@
+name: Execution fixture parity
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/execution-fixtures.yml'
+      - '.cargo/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scrap-core/**'
+      - 'scrap-ffi/**'
+      - 'test-vectors/**'
+      - 'spec/**'
+      - 'schemas/scrap.cddl'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Prepare locked dependencies
+        run: cargo fetch --locked
+      - name: Compare direct Rust and C clients offline
+        env:
+          CARGO_NET_OFFLINE: 'true'
+        run: |
+          python3 -B test-vectors/execution/check.py
+          python3 -B scrap-ffi/tests/check_profiles.py
