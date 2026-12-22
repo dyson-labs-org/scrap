@@ -15,8 +15,14 @@ def decision(chain, now_ms):
     start = 0
     end = None
     parent_exp = None
+    if not isinstance(chain, list):
+        return "invalid"
     for row in chain:
-        if len(row) not in (2, 4) or any(type(x) is not int or x < 0 for x in row):
+        if (
+            not isinstance(row, list)
+            or len(row) not in (2, 4)
+            or any(type(x) is not int or x < 0 for x in row)
+        ):
             return "invalid"
         issued, exp = row[:2]
         if end is not None and (not start <= issued < end or exp > parent_exp):
@@ -28,7 +34,12 @@ def decision(chain, now_ms):
             return "invalid"
     if end is None:
         return "invalid"
-    if now_ms is None or now_ms[0] > now_ms[1]:
+    if (
+        not isinstance(now_ms, list)
+        or len(now_ms) != 2
+        or any(type(x) is not int for x in now_ms)
+        or now_ms[0] > now_ms[1]
+    ):
         return "hold"
     low, high = now_ms
     if low >= start * 1000 and high < end * 1000:
@@ -55,9 +66,49 @@ def grant(request):
     return request["iss"], request["jti"]
 
 
+def use_error(request):
+    """Check only the fixture's use projections, never search arbitrary metadata."""
+    api = request.get("constraints", {})
+    grant_limits = request.get("cns", {})
+    if not isinstance(api, dict) or not isinstance(grant_limits, dict):
+        return "invalid"
+    rates = grant_limits.get("rate_limits", {})
+    if not isinstance(rates, dict):
+        return "invalid"
+
+    # No precedence. Omission is one, including on the protected grant.
+    for source in (request, api, grant_limits, rates):
+        uses = source.get("max_tasks", 1)
+        if type(uses) is not int or uses != 1:
+            return "invalid"
+    if (
+        api.keys() - {"max_tasks"}
+        or grant_limits.keys() - {"max_tasks", "rate_limits"}
+        or rates.keys() - {"max_tasks"}
+    ):
+        return "unsupported"
+    return None
+
+
 def submit(request, journal, dispatches):
-    uses = request.get("max_tasks", 1)
-    if type(uses) is not int or uses != 1:
+    if not isinstance(request, dict) or not BASE.keys() <= request.keys():
+        return "invalid"
+    optional = {"predecessor", "max_tasks", "constraints", "cns"}
+    if request.keys() - BASE.keys() - optional:
+        return "unsupported"
+    error = use_error(request)
+    if error:
+        return error
+    if (
+        type(request["repeatable"]) is not bool
+        or type(request["revision"]) is not int
+        or request["revision"] < 0
+        or ("predecessor" in request and not isinstance(request["predecessor"], str))
+        or any(
+            not isinstance(request[key], str)
+            for key in BASE.keys() - {"revision", "repeatable"}
+        )
+    ):
         return "invalid"
     attempt = request["attempt_id"]
     for key, (prior, status) in journal.items():
@@ -99,9 +150,12 @@ def run(scenario, snapshot):
         if operation == "submit":
             actual = submit(BASE | args, journal, dispatches)
         elif operation == "tasks_remaining":
-            # A still-valid single use, independent of completion status.
+            # Authority state is supplied by the separate validity checks.
             used = {grant(prior) for prior, _ in journal.values()}
-            actual = int(grant(BASE | args) not in used)
+            actual = int(
+                args.get("authority", "active") == "active"
+                and grant(BASE | args) not in used
+            )
         elif operation == "restart":
             snapshot.write_text(json.dumps([journal, accepted]))
             journal, accepted = json.loads(snapshot.read_text())
@@ -132,19 +186,32 @@ def check_delegation():
         return (
             parent["typ"] == "SAT-CAP"
             and "prf" not in parent
+            and type(parent.get("chn", 0)) is int
             and parent.get("chn", 0) == 0
             and type(limit) is int
             and limit >= 1
             and leaf["typ"] == "SAT-CAP-DEL"
             and leaf.get("prf") == parent["jti"]
+            and type(leaf.get("chn")) is int
             and leaf.get("chn") == 1
             and leaf["aud"] == parent["aud"]
         )
 
     check("delegation permitted", permits(root, child), True)
-    for patch in ({"prf": "x"}, {"chn": 1}, {"max_delegation_depth": 0}):
+    for patch in (
+        {"prf": "x"},
+        {"chn": 1},
+        {"chn": False},
+        {"max_delegation_depth": 0},
+    ):
         check(str(patch), permits(root | patch, child), False)
-    for patch in ({"prf": "x"}, {"aud": "other"}, {"chn": 2}, {"typ": "SAT-CAP"}):
+    for patch in (
+        {"prf": "x"},
+        {"aud": "other"},
+        {"chn": 2},
+        {"chn": True},
+        {"typ": "SAT-CAP"},
+    ):
         check(str(patch), permits(root, child | patch), False)
     del root["max_delegation_depth"]
     check("no permission", permits(root, child), False)
@@ -154,6 +221,12 @@ def main():
     check_delegation()
     cases = json.loads(Path(__file__).with_name("cases.json").read_text())
     check("profile", cases["profile"], "scrap-attempt/1")
+    for name, fields, expected in cases["use_cases"]:
+        journal, dispatches = {}, []
+        check(name, submit(BASE | fields, journal, dispatches), expected)
+        claimed = ["a"] if expected == "dispatch" else []
+        check(name, list(journal), claimed)
+        check(name, dispatches, claimed)
     for case in cases["time_cases"]:
         if "admit_ms" in case:
             check(case["name"], decision(case["chain"], case["admit_ms"]), "allow")
@@ -162,7 +235,8 @@ def main():
         for scenario in cases["scenarios"]:
             run(scenario, Path(directory) / "snapshot.json")
     print(
-        f"Passed {len(cases['time_cases'])} timing cases and {len(cases['scenarios'])} lifecycle scenarios"
+        f"Passed {len(cases['use_cases'])} use cases, "
+        f"{len(cases['time_cases'])} timing cases and {len(cases['scenarios'])} lifecycle scenarios"
     )
 
 

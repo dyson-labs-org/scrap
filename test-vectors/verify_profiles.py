@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import cbor2
+from identity.verify import use_error
 from verify import verify_signature
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,7 +49,16 @@ def check_issuance():
     window = grant["cns"]["time_window"]
     assert req["profile"] == res["profile"] == "scrap-attempt/1"
     assert grant["jti"] == res["token_id"]
-    assert policy["max_tasks"] == 1
+    # Time fields are checked separately below. Test the API and grant together.
+    api_limits = {
+        k: v for k, v in policy.items() if k not in {"valid_from", "valid_until"}
+    }
+    grant_limits = {k: v for k, v in grant["cns"].items() if k != "time_window"}
+    assert use_error({"constraints": api_limits, "cns": grant_limits}) is None
+    # CDDL permits extensions structurally. The single-use profile is stricter.
+    multi = {"rate_limits": {"max_tasks": 10}}
+    validate("constraints", cbor2.dumps(multi))
+    assert use_error({"constraints": api_limits, "cns": multi}) == "invalid"
     assert grant["iat"] < window["start"] < window["end"] == grant["exp"]
     for key, bound in [("valid_from", "start"), ("valid_until", "end")]:
         date = datetime.fromisoformat(policy[key])
@@ -114,7 +124,8 @@ def check_example_ids(protected):
     delegated = cbor2.loads(child)["payload"]
     assert root["sub"] == delegated["iss"]
     assert root["jti"] == delegated["prf"]
-    assert root["cns"]["max_delegation_depth"] == 1
+    depth = root["cns"]["max_delegation_depth"]
+    assert type(depth) is int and depth == 1
 
 
 def check_existing_grant():

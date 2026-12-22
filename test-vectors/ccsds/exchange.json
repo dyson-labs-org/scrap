@@ -14,6 +14,8 @@
     [{"sender":"other"}, "reject"],
     [{"environment":"operational"}, "reject"],
     [{"authenticated":false}, "reject"],
+    [{"authenticated":"false"}, "reject"],
+    [{"sequence":true}, "reject"],
     [{}, "record-plan"],
     [{}, "repeat-ack"],
     [{"changed_bytes":true}, "conflict"],

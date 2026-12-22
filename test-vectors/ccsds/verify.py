@@ -97,8 +97,10 @@ def check_exchange(plan):
         key = event["exchange_id"]
         data = payload + (b" " if event.get("changed_bytes") else b"")
         descriptor = event["sequence"], sha256(data).digest()
-        if not event["authenticated"] or any(
-            event[k] != v for k, v in agreement.items()
+        if (
+            event["authenticated"] is not True
+            or type(event["sequence"]) is not int
+            or any(event[k] != v for k, v in agreement.items())
         ):
             result = "reject"
         elif key in recorded:
