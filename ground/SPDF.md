@@ -64,6 +64,13 @@ patterns with explicitly approved per-reference overrides. It returns
 sorted effective values alongside the manifest and the original profile
 groupings. A repeated reference uses the same values throughout a package.
 
+Supply `Pin.overrides` as a tuple of two-element tuples, for example
+`(("link.rate", "2"),)`. Use `()` for no changes. Each name and value
+must be a nonblank string. A mapping, list or bare string cannot stand
+in for either tuple. An invalid entry anywhere in the manifest raises
+`GroundError(Code.HOLD)` and leaves the approved definitions unchanged.
+The JSON definition format is independent of this local representation.
+
 These are **local ICD overrides**. The pinned CDE declares only abstract
 `abstractModCProfParm` and `abstractModESeqParm` elements without concrete
 substitutions. Inline extensions cannot pass this schema. Reject them

@@ -282,6 +282,11 @@ def resolve(
             raise GroundError(Code.HOLD, "invalid definition") from exc
         if not isinstance(values, dict) or not values:
             raise GroundError(Code.HOLD, "expected a nonempty parameter map")
+        # JSON supplies a list of pairs. Only local overrides require tuples.
+        if type(pin.overrides) is not tuple or any(
+            type(pair) is not tuple or len(pair) != 2 for pair in pin.overrides
+        ):
+            raise GroundError(Code.HOLD, "expected a tuple of override pairs")
         changes = _fields(pin.overrides)
         if changes and (
             pin.reference[0]

@@ -323,6 +323,11 @@ class SPDFTests(unittest.TestCase):
             (*PINS, PINS[0]),
             (replace(PINS[0], overrides=(("absent", "2"),)), *PINS[1:]),
             (replace(PINS[0], overrides=(("link.rate", "2"),) * 2), *PINS[1:]),
+            (
+                *PINS[:2],
+                replace(PINS[2], overrides=(("orbit.ephemeris", "new"),)),
+                PINS[3],
+            ),
         ):
             self.rejects(
                 Code.HOLD,
@@ -332,16 +337,72 @@ class SPDFTests(unittest.TestCase):
                 replace(manifest, pins=pins),
                 DEFINITIONS,
             )
-        malformed = b'{"link.rate":"1","link.rate":"2"}'
-        pins = (Pin(PROFILE, sha256(malformed).digest()), *PINS[1:])
-        self.rejects(
-            Code.HOLD,
-            resolve,
-            result,
-            package,
-            replace(manifest, pins=pins),
-            DEFINITIONS | {PROFILE: malformed},
+        for malformed in (b'{"link.rate":"1","link.rate":"2"}', b'{"link.rate":'):
+            pins = (Pin(PROFILE, sha256(malformed).digest()), *PINS[1:])
+            self.rejects(
+                Code.HOLD,
+                resolve,
+                result,
+                package,
+                replace(manifest, pins=pins),
+                DEFINITIONS | {PROFILE: malformed},
+            )
+
+    def test_override_shape(self):
+        result = self.read()
+        package = result.packages[0]
+
+        def resolve_with(overrides):
+            pins = (replace(PINS[0], overrides=overrides), *PINS[1:])
+            manifest = Manifest(result.handle(package), Relationship.SINGLE, pins)
+            return dict(resolve(result, package, manifest, DEFINITIONS).parameters)
+
+        self.assertEqual(dict(resolve_with(())[PROFILE])["link.rate"], "1")
+        self.assertEqual(
+            dict(resolve_with((("link.rate", "2"),))[PROFILE]),
+            {"link.rate": "2", "antenna.band": "S"},
         )
+        for overrides in (
+            ({"link.rate": "2", "antenna.band": "S"},),
+            ({"link.rate": "2"},),
+            {"link.rate": "2"},
+            (("link.rate",),),
+            (("link.rate", "2", "extra"),),
+            None,
+            (["link.rate", "2"],),
+            [("link.rate", "2")],
+            ("ab",),
+        ):
+            with self.subTest(overrides=overrides):
+                self.rejects(Code.HOLD, resolve_with, overrides)
+
+    def test_override_short_key_and_atomicity(self):
+        result = self.read()
+        package = result.packages[0]
+        raw = b'{"a":"original","link.rate":"1"}'
+        definitions = DEFINITIONS | {PROFILE: raw}
+        pin = Pin(PROFILE, sha256(raw).digest())
+
+        def resolve_with(overrides):
+            pins = (replace(pin, overrides=overrides), *PINS[1:])
+            manifest = Manifest(result.handle(package), Relationship.SINGLE, pins)
+            return dict(resolve(result, package, manifest, definitions).parameters)
+
+        self.assertEqual(dict(resolve_with((("a", "b"),))[PROFILE])["a"], "b")
+        for overrides in (
+            ("ab",),
+            (("link.rate", "2"), "ab"),
+            (("link.rate", "2"), ("a", " ")),
+            (("a", 2),),
+            ((None, "b"),),
+            ((" ", "b"),),
+        ):
+            with self.subTest(overrides=overrides):
+                self.rejects(Code.HOLD, resolve_with, overrides)
+                self.assertEqual(definitions[PROFILE], raw)
+                self.assertEqual(
+                    dict(resolve_with(())[PROFILE]), {"a": "original", "link.rate": "1"}
+                )
 
     def test_multiple_details(self):
         details = b'<onlineSrvPkgType1Details configurationProfileRef="secondary"><ddorScanPatternDetails ddorScanPatternRef="ddor"/></onlineSrvPkgType1Details>'
